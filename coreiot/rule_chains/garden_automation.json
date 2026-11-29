@@ -1,0 +1,491 @@
+{
+  "ruleChain": {
+    "name": "Garden automation",
+    "type": "CORE",
+    "root": false,
+    "debugMode": false,
+    "additionalInfo": {
+      "description": "Smart garden: alarms, automation in AUTO mode, night motion"
+    }
+  },
+  "metadata": {
+    "firstNodeIndex": 0,
+    "nodes": [
+      {
+        "type": "org.thingsboard.rule.engine.profile.TbDeviceProfileNode",
+        "name": "Device profile (alarm rules)",
+        "singletonMode": false,
+        "configurationVersion": 1,
+        "configuration": {
+          "persistAlarmRulesState": false,
+          "fetchAlarmRulesStateOnStart": false
+        },
+        "additionalInfo": {
+          "layoutX": 60,
+          "layoutY": 160
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbMsgTypeSwitchNode",
+        "name": "Message type switch",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "version": 0
+        },
+        "additionalInfo": {
+          "layoutX": 340,
+          "layoutY": 160
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgTimeseriesNode",
+        "name": "Save timeseries",
+        "singletonMode": false,
+        "configurationVersion": 1,
+        "configuration": {
+          "defaultTTL": 0,
+          "useServerTs": false,
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          }
+        },
+        "additionalInfo": {
+          "layoutX": 640,
+          "layoutY": 40
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgAttributesNode",
+        "name": "Save client attributes",
+        "singletonMode": false,
+        "configurationVersion": 3,
+        "configuration": {
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          },
+          "scope": "CLIENT_SCOPE",
+          "notifyDevice": false,
+          "sendAttributesUpdatedNotification": false,
+          "updateAttributesOnlyOnValueChange": true
+        },
+        "additionalInfo": {
+          "layoutX": 640,
+          "layoutY": 120
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbLogNode",
+        "name": "Log RPC from device",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return JSON.stringify(msg);",
+          "tbelScript": "return JSON.stringify(msg);"
+        },
+        "additionalInfo": {
+          "layoutX": 640,
+          "layoutY": 200
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.rpc.TbSendRPCRequestNode",
+        "name": "Deliver dashboard RPC",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "timeoutInSeconds": 60
+        },
+        "additionalInfo": {
+          "layoutX": 640,
+          "layoutY": 280
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbCreateAlarmNode",
+        "name": "Create alarm: Node offline",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "alarmType": "Node offline",
+          "severity": "CRITICAL",
+          "propagate": false,
+          "propagateToOwner": false,
+          "propagateToTenant": false,
+          "useMessageAlarmData": false,
+          "overwriteAlarmDetails": false,
+          "dynamicSeverity": false,
+          "relationTypes": [],
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "return {};",
+          "alarmDetailsBuildTbel": "return {};"
+        },
+        "additionalInfo": {
+          "layoutX": 640,
+          "layoutY": 360
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbClearAlarmNode",
+        "name": "Clear alarm: Node offline",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "alarmType": "Node offline",
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "return {};",
+          "alarmDetailsBuildTbel": "return {};"
+        },
+        "additionalInfo": {
+          "layoutX": 640,
+          "layoutY": 440
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbLogNode",
+        "name": "Log other",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return msgType;",
+          "tbelScript": "return msgType;"
+        },
+        "additionalInfo": {
+          "layoutX": 640,
+          "layoutY": 520
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.metadata.TbGetAttributesNode",
+        "name": "Thresholds (shared attributes)",
+        "singletonMode": false,
+        "configurationVersion": 1,
+        "configuration": {
+          "fetchTo": "METADATA",
+          "clientAttributeNames": [],
+          "sharedAttributeNames": [
+            "soil_dry",
+            "fan_on_c",
+            "light_low",
+            "tank_block"
+          ],
+          "serverAttributeNames": [],
+          "latestTsKeyNames": [],
+          "tellFailureIfAbsent": false,
+          "getLatestValueWithTs": false
+        },
+        "additionalInfo": {
+          "layoutX": 940,
+          "layoutY": 40
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Soil dry in AUTO?",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "var dry = metadata.shared_soil_dry != null ? parseInt(metadata.shared_soil_dry) : 35;\nreturn msg.mode == \"auto\" && msg.soil != null && msg.soil < dry\n    && msg.pump_ready == true && msg.pump == false;",
+          "tbelScript": "var dry = metadata.shared_soil_dry != null ? parseInt(metadata.shared_soil_dry) : 35;\nreturn msg.mode == \"auto\" && msg.soil != null && msg.soil < dry\n    && msg.pump_ready == true && msg.pump == false;"
+        },
+        "additionalInfo": {
+          "layoutX": 1240,
+          "layoutY": -80
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Fan state wrong?",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "if (msg.mode != \"auto\" || msg.temperature == null || msg.fan == null) { return false; }\nvar limit = metadata.shared_fan_on_c != null ? parseFloat(metadata.shared_fan_on_c) : 30.0;\nvar desired = msg.temperature > limit ? 100 : 0;\nreturn desired != msg.fan;",
+          "tbelScript": "if (msg.mode != \"auto\" || msg.temperature == null || msg.fan == null) { return false; }\nvar limit = metadata.shared_fan_on_c != null ? parseFloat(metadata.shared_fan_on_c) : 30.0;\nvar desired = msg.temperature > limit ? 100 : 0;\nreturn desired != msg.fan;"
+        },
+        "additionalInfo": {
+          "layoutX": 1240,
+          "layoutY": 20
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Grow light state wrong?",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "if (msg.mode != \"auto\" || msg.light == null || msg.grow_light == null) { return false; }\nvar low = metadata.shared_light_low != null ? parseInt(metadata.shared_light_low) : 30;\nvar h = (Math.floor(parseDouble(metadata.ts) / 3600000) + 7) % 24;\nvar desired = msg.light < low && h >= 6 && h < 18;\nreturn desired != msg.grow_light;",
+          "tbelScript": "if (msg.mode != \"auto\" || msg.light == null || msg.grow_light == null) { return false; }\nvar low = metadata.shared_light_low != null ? parseInt(metadata.shared_light_low) : 30;\nvar h = (Math.floor(parseDouble(metadata.ts) / 3600000) + 7) % 24;\nvar desired = msg.light < low && h >= 6 && h < 18;\nreturn desired != msg.grow_light;"
+        },
+        "additionalInfo": {
+          "layoutX": 1240,
+          "layoutY": 120
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Motion at night?",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "if (msg.motion != true) { return false; }\nvar h = (Math.floor(parseDouble(metadata.ts) / 3600000) + 7) % 24;\nreturn h >= 22 || h < 5;",
+          "tbelScript": "if (msg.motion != true) { return false; }\nvar h = (Math.floor(parseDouble(metadata.ts) / 3600000) + 7) % 24;\nreturn h >= 22 || h < 5;"
+        },
+        "additionalInfo": {
+          "layoutX": 1240,
+          "layoutY": 220
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "setPump 15 s",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: {method: \"setPump\", params: {on: true, duration: 15}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};",
+          "tbelScript": "return {msg: {method: \"setPump\", params: {on: true, duration: 15}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};"
+        },
+        "additionalInfo": {
+          "layoutX": 1540,
+          "layoutY": -80
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "setFan",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "var limit = metadata.shared_fan_on_c != null ? parseFloat(metadata.shared_fan_on_c) : 30.0;\nvar desired = msg.temperature > limit ? 100 : 0;\nreturn {msg: {method: \"setFan\", params: {level: desired}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};",
+          "tbelScript": "var limit = metadata.shared_fan_on_c != null ? parseFloat(metadata.shared_fan_on_c) : 30.0;\nvar desired = msg.temperature > limit ? 100 : 0;\nreturn {msg: {method: \"setFan\", params: {level: desired}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};"
+        },
+        "additionalInfo": {
+          "layoutX": 1540,
+          "layoutY": 20
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "setGrowLight",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "var low = metadata.shared_light_low != null ? parseInt(metadata.shared_light_low) : 30;\nvar h = (Math.floor(parseDouble(metadata.ts) / 3600000) + 7) % 24;\nvar desired = msg.light < low && h >= 6 && h < 18;\nreturn {msg: {method: \"setGrowLight\", params: {on: desired}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};",
+          "tbelScript": "var low = metadata.shared_light_low != null ? parseInt(metadata.shared_light_low) : 30;\nvar h = (Math.floor(parseDouble(metadata.ts) / 3600000) + 7) % 24;\nvar desired = msg.light < low && h >= 6 && h < 18;\nreturn {msg: {method: \"setGrowLight\", params: {on: desired}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};"
+        },
+        "additionalInfo": {
+          "layoutX": 1540,
+          "layoutY": 120
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "buzz 2 s",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: {method: \"buzz\", params: {ms: 2000}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};",
+          "tbelScript": "return {msg: {method: \"buzz\", params: {ms: 2000}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};"
+        },
+        "additionalInfo": {
+          "layoutX": 1540,
+          "layoutY": 220
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.rpc.TbSendRPCRequestNode",
+        "name": "Send automation RPC",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "timeoutInSeconds": 30
+        },
+        "additionalInfo": {
+          "layoutX": 1840,
+          "layoutY": 60
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbLogNode",
+        "name": "Log decision",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return 'Automation: ' + JSON.stringify(msg);",
+          "tbelScript": "return 'Automation: ' + JSON.stringify(msg);"
+        },
+        "additionalInfo": {
+          "layoutX": 1840,
+          "layoutY": 160
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbCreateAlarmNode",
+        "name": "Create alarm: Night motion",
+        "singletonMode": false,
+        "configurationVersion": 0,
+        "configuration": {
+          "alarmType": "Night motion",
+          "severity": "WARNING",
+          "propagate": false,
+          "propagateToOwner": false,
+          "propagateToTenant": false,
+          "useMessageAlarmData": false,
+          "overwriteAlarmDetails": false,
+          "dynamicSeverity": false,
+          "relationTypes": [],
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "return {};",
+          "alarmDetailsBuildTbel": "return {};"
+        },
+        "additionalInfo": {
+          "layoutX": 1540,
+          "layoutY": 320
+        }
+      }
+    ],
+    "connections": [
+      {
+        "fromIndex": 0,
+        "toIndex": 1,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 2,
+        "type": "Post telemetry"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 3,
+        "type": "Post attributes"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 4,
+        "type": "RPC Request from Device"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 5,
+        "type": "RPC Request to Device"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 6,
+        "type": "Inactivity Event"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 7,
+        "type": "Activity Event"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 8,
+        "type": "Other"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 9,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 9,
+        "toIndex": 10,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 9,
+        "toIndex": 11,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 9,
+        "toIndex": 12,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 9,
+        "toIndex": 13,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 10,
+        "toIndex": 14,
+        "type": "True"
+      },
+      {
+        "fromIndex": 11,
+        "toIndex": 15,
+        "type": "True"
+      },
+      {
+        "fromIndex": 12,
+        "toIndex": 16,
+        "type": "True"
+      },
+      {
+        "fromIndex": 13,
+        "toIndex": 17,
+        "type": "True"
+      },
+      {
+        "fromIndex": 13,
+        "toIndex": 20,
+        "type": "True"
+      },
+      {
+        "fromIndex": 14,
+        "toIndex": 18,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 15,
+        "toIndex": 18,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 16,
+        "toIndex": 18,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 17,
+        "toIndex": 18,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 14,
+        "toIndex": 19,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 15,
+        "toIndex": 19,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 16,
+        "toIndex": 19,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 17,
+        "toIndex": 19,
+        "type": "Success"
+      }
+    ],
+    "ruleChainConnections": []
+  }
+}

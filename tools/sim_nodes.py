@@ -61,6 +61,7 @@ class SimNodes:
         }
         self.force_a: dict[str, Any] = {}  # values pinned by a test or the CLI
         self.force_b: dict[str, Any] = {}
+        self.node_b_enabled = True  # False = Node B goes silent (offline tests)
         self.config: dict[str, Any] = {}
         self.commands: list[tuple[str, str, Any]] = []
         self.pump_until = 0.0
@@ -167,7 +168,7 @@ class SimNodes:
                     next_a = now + self.node_a_interval
                     self._step_a()
                     self._pub("garden/node-a/telemetry", {"ts": self._ts(), **self.a})
-                if now >= next_b:
+                if now >= next_b and self.node_b_enabled:
                     next_b = now + self.node_b_interval
                     self._step_b()
                     self._pub("garden/node-b/telemetry", {"ts": self._ts(), **self.b})

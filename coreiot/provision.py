@@ -12,6 +12,7 @@ Credentials come from the environment or coreiot/.env (never committed):
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -23,6 +24,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import profiles  # noqa: E402
+
+RULE_CHAIN_FILE = Path(__file__).resolve().parent / "rule_chains" / "garden_automation.json"
 
 GATEWAY = ("SG-Gateway", "garden-gateway", True)
 NODE_A = ("SG-NodeA-Controller", "garden-controller", False)
@@ -102,6 +105,34 @@ def ensure_device(tb: httpx.Client, name: str, profile: str, is_gateway: bool = 
     return device_id, r.json()["credentialsId"]
 
 
+def import_rule_chain(tb: httpx.Client, chain: dict[str, Any]) -> str:
+    """Creates or replaces the rule chain with the same name; returns its id."""
+    name = chain["ruleChain"]["name"]
+    r = tb.get("/api/ruleChains", params={"pageSize": 100, "page": 0, "textSearch": name})
+    r.raise_for_status()
+    existing = next((c for c in r.json()["data"] if c["name"] == name), None)
+    if existing is None:
+        r = tb.post("/api/ruleChain", json=chain["ruleChain"])
+        r.raise_for_status()
+        existing = r.json()
+    chain_id = existing["id"]["id"]
+    metadata = {**chain["metadata"], "ruleChainId": {"entityType": "RULE_CHAIN", "id": chain_id}}
+    r = tb.get(f"/api/ruleChain/{chain_id}/metadata")
+    if r.status_code == 200 and "version" in r.json():
+        metadata["version"] = r.json()["version"]  # optimistic locking on newer ThingsBoard
+    r = tb.post("/api/ruleChain/metadata", json=metadata)
+    if r.status_code >= 400:
+        raise RuntimeError(f"rule chain import failed: {r.status_code} {r.text[:500]}")
+    return chain_id
+
+
+def set_default_rule_chain(tb: httpx.Client, profile_name: str, chain_id: str) -> None:
+    profile = _find_profile(tb, profile_name)
+    profile["defaultRuleChainId"] = {"entityType": "RULE_CHAIN", "id": chain_id}
+    r = tb.post("/api/deviceProfile", json=profile)
+    r.raise_for_status()
+
+
 def set_attributes(tb: httpx.Client, device_id: str, scope: str, values: dict[str, Any]) -> None:
     r = tb.post(f"/api/plugins/telemetry/DEVICE/{device_id}/attributes/{scope}", json=values)
     r.raise_for_status()
@@ -112,6 +143,9 @@ def provision(tb: httpx.Client) -> dict[str, dict[str, str]]:
     ensure_device_profile(tb, GATEWAY[1])
     ensure_device_profile(tb, NODE_A[1], profiles.controller_profile_data())
     ensure_device_profile(tb, NODE_B[1], profiles.tank_profile_data())
+    chain_id = import_rule_chain(tb, json.loads(RULE_CHAIN_FILE.read_text(encoding="utf-8")))
+    for profile in (NODE_A[1], NODE_B[1]):
+        set_default_rule_chain(tb, profile, chain_id)
     result: dict[str, dict[str, str]] = {}
     for name, profile, is_gateway in (GATEWAY, NODE_A, NODE_B):
         device_id, token = ensure_device(tb, name, profile, is_gateway)
