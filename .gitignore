@@ -1,0 +1,24 @@
+# Build outputs and environments
+.pio/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets (copy the *.example files instead)
+.env
+*.env
+!*.env.example
+secrets.h
+
+# Gateway runtime data
+gateway/data/
+gateway/fw/
+
+# Course material provided by the lecturer (not part of the source code)
+Project_Annoucement_IoT.pdf
+IoTReport_Template.docx
+~$*
+
+# Local agent workspace
+.superpowers/

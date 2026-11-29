@@ -1,0 +1,33 @@
+# Local infrastructure for the smart-garden system.
+#   docker compose -f infra/docker-compose.yml up -d mosquitto             -> Mosquitto only (PC port 1885)
+#   docker compose -f infra/docker-compose.yml --profile local-tb up -d    -> + ThingsBoard CE (N07)
+# TB_IMAGE selects the ThingsBoard version; keep it equal to (or older than)
+# the version CoreIOT runs so exported rule chains/dashboards import cleanly.
+name: smart-garden
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      # 1885 on the PC: 1883 is often taken by other local brokers.
+      - "${MQTT_HOST_PORT:-1885}:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  thingsboard:
+    image: ${TB_IMAGE:-thingsboard/tb-postgres:4.2.1.1}
+    profiles: ["local-tb"]
+    restart: unless-stopped
+    ports:
+      - "9090:9090"   # web UI + REST API
+      - "1884:1883"   # device MQTT (1883 is taken by Mosquitto)
+    environment:
+      TB_QUEUE_TYPE: in-memory
+    volumes:
+      - tb-data:/data
+      - tb-logs:/var/log/thingsboard
+
+volumes:
+  tb-data:
+  tb-logs:
