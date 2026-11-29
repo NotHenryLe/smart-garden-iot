@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Garden Gateway</title>
+<style>
+  :root {
+    --bg: #f4f6f3; --card: #ffffff; --ink: #1d2a22; --muted: #607068; --line: #dde4df;
+    --accent: #2f7d4f; --accent-ink: #ffffff; --warn: #b5651d; --bad: #b3261e; --good: #2f7d4f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121815; --card: #1b231f; --ink: #e6ede8; --muted: #93a39a; --line: #2c3832;
+      --accent: #5dbb85; --accent-ink: #0d1510; --warn: #e3a35e; --bad: #f2867d; --good: #5dbb85;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+           padding: 16px; border-bottom: 1px solid var(--line); background: var(--card); }
+  h1 { font-size: 18px; margin: 0; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 16px;
+         grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  section.wide { grid-column: 1 / -1; }
+  h2 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+  .on { color: var(--good); } .off { color: var(--bad); } .warn { color: var(--warn); }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0 0 12px; }
+  dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+  .controls, .header-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .controls span { width: 100%; color: var(--muted); font-size: 13px; margin-top: 6px; }
+  button { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 6px; cursor: pointer;
+           border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .table-wrap { overflow-x: auto; }
+  #toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--ink);
+           color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; }
+  #toast.show { opacity: 1; }
+  .muted { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Smart Garden — local gateway</h1>
+  <div class="header-badges">
+    <span class="badge" id="cloud-badge">cloud …</span>
+    <span class="badge" id="stream-badge">live …</span>
+  </div>
+</header>
+<main>
+  <section>
+    <h2>Node A · garden controller <span class="badge" id="node-a-badge">…</span></h2>
+    <dl id="node-a"></dl>
+    <div class="controls">
+      <span>Pump</span>
+      <button class="primary" data-node="node-a" data-method="setPump" data-params='{"on":true,"duration":15}'>Water 15 s</button>
+      <button data-node="node-a" data-method="setPump" data-params='{"on":false}'>Stop</button>
+      <span>Fan</span>
+      <button data-node="node-a" data-method="setFan" data-params='{"level":0}'>Off</button>
+      <button data-node="node-a" data-method="setFan" data-params='{"level":50}'>50 %</button>
+      <button data-node="node-a" data-method="setFan" data-params='{"level":100}'>100 %</button>
+      <span>Grow light</span>
+      <button data-node="node-a" data-method="setGrowLight" data-params='{"on":true}'>On</button>
+      <button data-node="node-a" data-method="setGrowLight" data-params='{"on":false}'>Off</button>
+      <span>Mode</span>
+      <button data-node="node-a" data-method="setMode" data-params='{"mode":"auto"}'>Auto</button>
+      <button data-node="node-a" data-method="setMode" data-params='{"mode":"manual"}'>Manual</button>
+    </div>
+  </section>
+  <section>
+    <h2>Node B · tank &amp; security <span class="badge" id="node-b-badge">…</span></h2>
+    <dl id="node-b"></dl>
+    <div class="controls">
+      <span>Shade</span>
+      <button data-node="node-b" data-method="setShade" data-params='{"angle":0}'>Open (0°)</button>
+      <button data-node="node-b" data-method="setShade" data-params='{"angle":90}'>Half (90°)</button>
+      <button data-node="node-b" data-method="setShade" data-params='{"angle":180}'>Closed (180°)</button>
+      <span>Buzzer</span>
+      <button data-node="node-b" data-method="buzz" data-params='{"ms":500}'>Beep</button>
+    </div>
+  </section>
+  <section>
+    <h2>Gateway</h2>
+    <dl id="gateway"></dl>
+    <p class="muted" id="ota">Firmware: …</p>
+  </section>
+  <section class="wide">
+    <h2>Events <button id="refresh-events">Refresh</button></h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Time</th><th>Kind</th><th>Device</th><th>Detail</th></tr></thead>
+        <tbody id="events"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+<script>
+const NODE_A_FIELDS = [
+  ["temperature", "Temperature", v => `${v} °C`], ["humidity", "Humidity", v => `${v} %`],
+  ["soil", "Soil moisture", v => `${v} %`], ["light", "Light", v => `${v} %`],
+  ["tank_pct", "Tank (seen by A)", v => `${v} %`], ["pump", "Pump", onOff], ["pump_ready", "Pump ready", yesNo],
+  ["fan", "Fan", v => `${v} %`], ["grow_light", "Grow light", onOff], ["mode", "Mode", v => v],
+  ["last_deny", "Last refusal", v => v], ["sensor_error", "Sensor error", v => v], ["rssi", "Wi-Fi RSSI", v => `${v} dBm`],
+];
+const NODE_B_FIELDS = [
+  ["tank_pct", "Tank level", v => `${v} %`], ["tank_cm", "Water distance", v => `${v} cm`],
+  ["motion", "Motion", yesNo], ["motion_count", "Motion events", v => v], ["shade", "Shade angle", v => `${v}°`],
+  ["espnow_loss_pct", "ESP-NOW loss", v => `${v} %`], ["espnow_rx", "ESP-NOW frames", v => v],
+  ["sensor_error", "Sensor error", v => v],
+];
+function onOff(v) { return v ? "ON" : "OFF"; }
+function yesNo(v) { return v ? "yes" : "no"; }
+function el(tag, text) { const e = document.createElement(tag); e.textContent = text; return e; }
+function fillList(id, fields, data) {
+  const dl = document.getElementById(id);
+  dl.replaceChildren();
+  for (const [key, label, fmt] of fields) {
+    if (data[key] === undefined || data[key] === null) continue;
+    dl.append(el("dt", label), el("dd", fmt(data[key])));
+  }
+  if (!dl.children.length) dl.append(el("dt", "No data yet"), el("dd", ""));
+}
+function badge(id, ok, okText, badText) {
+  const b = document.getElementById(id);
+  b.textContent = ok ? okText : badText;
+  b.className = "badge " + (ok ? "on" : "off");
+}
+function ago(ms) {
+  if (!ms) return "never";
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  return s < 60 ? `${s} s ago` : `${Math.round(s / 60)} min ago`;
+}
+function render(s) {
+  badge("cloud-badge", s.cloud_connected, `cloud: ${s.target} connected`, `cloud: ${s.target} offline`);
+  for (const node of ["node-a", "node-b"]) {
+    const n = s.nodes[node] || {online: false, telemetry: {}};
+    badge(`${node}-badge`, n.online, "online", "offline");
+    fillList(node, node === "node-a" ? NODE_A_FIELDS : NODE_B_FIELDS, n.telemetry || {});
+  }
+  const st = s.stats || {};
+  const gw = document.getElementById("gateway");
+  gw.replaceChildren(
+    el("dt", "Cloud target"), el("dd", s.target),
+    el("dt", "Buffered points"), el("dd", st.buffer_len),
+    el("dt", "Messages up / down"), el("dd", `${st.msgs_up} / ${st.msgs_down}`),
+    el("dt", "Pending commands"), el("dd", s.pending_rpcs),
+    el("dt", "Node A last seen"), el("dd", ago((s.nodes["node-a"] || {}).last_seen_ms)),
+    el("dt", "Node B last seen"), el("dd", ago((s.nodes["node-b"] || {}).last_seen_ms)),
+    el("dt", "Uptime"), el("dd", `${Math.round((st.uptime_s || 0) / 60)} min`),
+  );
+  const a = s.nodes["node-a"] || {};
+  const fw = (a.status || {}).fw;
+  const fwState = (a.telemetry || {}).fw_state;
+  document.getElementById("ota").textContent =
+    `Node A firmware: ${fw || "unknown"}${fwState ? ` — OTA: ${fwState}` : ""}`;
+}
+async function loadEvents() {
+  const r = await fetch("/api/events?limit=30");
+  const rows = await r.json();
+  const tbody = document.getElementById("events");
+  tbody.replaceChildren(...rows.map(e => {
+    const tr = document.createElement("tr");
+    tr.append(el("td", new Date(e.ts_ms).toLocaleTimeString()), el("td", e.kind), el("td", e.device), el("td", e.message));
+    return tr;
+  }));
+}
+let toastTimer;
+function toast(text) {
+  const t = document.getElementById("toast");
+  t.textContent = text; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2500);
+}
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("button[data-method]");
+  if (!b) return;
+  const body = {node: b.dataset.node, method: b.dataset.method, params: JSON.parse(b.dataset.params || "{}")};
+  try {
+    const r = await fetch("/api/cmd", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    toast(r.ok ? `Sent ${body.method} to ${body.node}` : `Failed: ${r.status}`);
+    setTimeout(loadEvents, 1500);
+  } catch (e) { toast("Gateway unreachable"); }
+});
+document.getElementById("refresh-events").addEventListener("click", loadEvents);
+function connect() {
+  const es = new EventSource("/api/stream");
+  es.onopen = () => badge("stream-badge", true, "live", "reconnecting");
+  es.onmessage = m => render(JSON.parse(m.data));
+  es.onerror = () => badge("stream-badge", false, "live", "reconnecting");
+}
+fetch("/api/state").then(r => r.json()).then(render);
+loadEvents(); setInterval(loadEvents, 10000);
+connect();
+</script>
+</body>
+</html>

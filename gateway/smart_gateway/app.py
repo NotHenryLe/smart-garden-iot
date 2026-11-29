@@ -8,6 +8,7 @@ import threading
 from collections.abc import Mapping
 from pathlib import Path
 
+import uvicorn
 from dotenv import dotenv_values
 
 from . import local_api, tb_api
@@ -15,6 +16,7 @@ from .config import GatewayConfig, load_config
 from .links import MqttLink
 from .router import Router
 from .store import EventLog, TelemetryBuffer
+from .web import create_app
 
 log = logging.getLogger(__name__)
 
@@ -55,8 +57,12 @@ class GatewayApp:
             on_disconnect=lambda: self.router.on_cloud_disconnected(),
         )
         self.router = Router(cfg, self.local, self.cloud, self.buffer, self.events)
+        cfg.fw_dir.mkdir(parents=True, exist_ok=True)
+        self.web = create_app(self.router, self.events, cfg.fw_dir)
+        self._server = uvicorn.Server(uvicorn.Config(self.web, host="0.0.0.0", port=cfg.http_port, log_level="warning"))
         self._stop = threading.Event()
         self._ticker: threading.Thread | None = None
+        self._web_thread: threading.Thread | None = None
 
     @classmethod
     def from_files(
@@ -87,10 +93,15 @@ class GatewayApp:
         self.cloud.start()
         self._ticker = threading.Thread(target=self._tick_loop, name="router-tick", daemon=True)
         self._ticker.start()
-        log.info("gateway started (target %s)", self.cfg.cloud.name)
+        self._web_thread = threading.Thread(target=self._server.run, name="web", daemon=True)
+        self._web_thread.start()
+        log.info("gateway started (target %s), local page on port %s", self.cfg.cloud.name, self.cfg.http_port)
 
     def stop(self) -> None:
         self._stop.set()
+        self._server.should_exit = True
+        if self._web_thread:
+            self._web_thread.join(timeout=5)
         if self._ticker:
             self._ticker.join(timeout=2)
         self.cloud.stop()
