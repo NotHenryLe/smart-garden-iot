@@ -3,6 +3,8 @@
 #include <Arduino.h>
 
 #include "actuators.h"
+#include "espnow_hub.h"
+#include "garden_proto.h"
 #include "net.h"
 #include "state.h"
 
@@ -52,8 +54,13 @@ CmdResult handle_command(const gm::Command& cmd, CmdSource src) {
             g.a.mode_auto = cmd.mode_auto;
             return ok();
         case gm::Method::SET_SHADE:
-        case gm::Method::BUZZ:
-            return fail("node_b_unavailable");
+        case gm::Method::BUZZ: {
+            const gp::Op op = cmd.method == gm::Method::SET_SHADE ? gp::Op::SET_SHADE : gp::Op::BUZZ;
+            if (!hub_send_command(cmd.id, static_cast<uint8_t>(op), static_cast<int16_t>(cmd.value))) {
+                return fail("node_b_unreachable");
+            }
+            return {false, true, nullptr};
+        }
         case gm::Method::GET_STATE:
             return ok();
     }

@@ -119,6 +119,7 @@ void poll_mqtt(uint32_t now) {
 
 void net_begin() {
     WiFi.mode(WIFI_STA);
+    WiFi.setSleep(false);          // keep the radio awake so ESP-NOW frames are not missed
     WiFi.setAutoReconnect(false);  // reconnects are paced by poll_wifi()
     mqtt.setServer(MQTT_HOST, MQTT_PORT);
     mqtt.setBufferSize(1024);
