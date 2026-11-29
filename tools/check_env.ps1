@@ -29,6 +29,7 @@ if (Test-Path $pio) {
 }
 
 $secrets = "firmware\include\secrets.h"
+$mqttHost = $null
 if (Test-Path $secrets) {
     $s = Get-Content $secrets -Raw
     if ($s -match 'your-wifi-ssid|your-wifi-password') { Fail "$secrets still has placeholder Wi-Fi values" }
@@ -66,10 +67,9 @@ if (Test-Path $py) {
     & $py -c "import paho.mqtt, fastapi, uvicorn, httpx, yaml, dotenv, smart_gateway" 2>$null
     if ($LASTEXITCODE -eq 0) { Ok "gateway dependencies importable" }
     else { Fail "gateway dependencies missing - run: gateway\.venv\Scripts\pip install -e gateway[dev]" }
-    Push-Location gateway
-    $out = & ..\$py -m pytest -q 2>&1 | Select-Object -Last 1
-    Pop-Location
-    if ($LASTEXITCODE -eq 0) { Ok "gateway tests: $out" } else { Fail "gateway tests: $out" }
+    # Same command as the checklist; expected "69 passed, 10 skipped".
+    $out = & $py -m pytest -q gateway coreiot/tests 2>&1 | Select-Object -Last 1
+    if ($LASTEXITCODE -eq 0) { Ok "gateway + coreiot tests: $out" } else { Fail "gateway + coreiot tests: $out" }
 } else {
     Fail "gateway\.venv missing - run: py -3.12 -m venv gateway\.venv ; gateway\.venv\Scripts\pip install -e gateway[dev]"
 }
@@ -88,8 +88,18 @@ if ($docker) {
 } else {
     Fail "docker not installed - install Docker Desktop"
 }
-$listen = Get-NetTCPConnection -LocalPort 1885 -State Listen -ErrorAction SilentlyContinue
-if ($listen) { Ok "something is listening on TCP 1885" } else { Warn "nothing listening on TCP 1885 yet (broker not started)" }
+function PortOwners($port) {
+    $l = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
+    @($l | ForEach-Object { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName } |
+        Where-Object { $_ } | Select-Object -Unique)
+}
+$o = PortOwners 1885
+if ($o.Count -gt 0) { Ok ("TCP 1885 listening (" + ($o -join ', ') + "; Docker shows as com.docker.backend/wslrelay)") }
+else { Warn "nothing listening on TCP 1885 yet (broker not started)" }
+$o = PortOwners 8080
+if ($o.Count -eq 0) { Ok "TCP 8080 free for the gateway UI" }
+elseif ($o -contains 'python') { Ok "TCP 8080 in use by python (gateway already running?)" }
+else { Fail ("TCP 8080 taken by " + ($o -join ', ') + " - the gateway UI needs it") }
 
 # ------------------------------------------------------------------- Firewall
 Section "Part 3 - Windows firewall"
@@ -98,11 +108,41 @@ foreach ($r in @("Smart Garden MQTT", "Smart Garden gateway UI")) {
     if ($rule -and $rule.Enabled -eq 'True') { Ok "firewall rule '$r' present" }
     else { Fail "firewall rule '$r' missing - see bring_up.md Part 3 step 1 (PowerShell as Administrator)" }
 }
-$prof = Get-NetConnectionProfile -ErrorAction SilentlyContinue
-foreach ($c in $prof) {
-    if ($c.NetworkCategory -eq 'Public') { Warn ("network '" + $c.Name + "' is Public - the rules only allow Private; set it to Private") }
-    else { Ok ("network '" + $c.Name + "' is " + $c.NetworkCategory) }
+# The boards reach the PC through the LAN adapter: the one holding MQTT_HOST,
+# else the physical adapter with a default route. VPN/virtual adapters are not it.
+$phys = @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -eq 'Up' | ForEach-Object { $_.ifIndex })
+$lanIdx = $null
+if ($mqttHost) {
+    $lanIdx = (Get-NetIPAddress -AddressFamily IPv4 -IPAddress $mqttHost -ErrorAction SilentlyContinue).InterfaceIndex
 }
+if (-not $lanIdx) {
+    $lanIdx = (Get-NetRoute -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
+        Where-Object { $phys -contains $_.InterfaceIndex } | Sort-Object RouteMetric | Select-Object -First 1).InterfaceIndex
+}
+if ($lanIdx) {
+    $c = Get-NetConnectionProfile -InterfaceIndex $lanIdx -ErrorAction SilentlyContinue
+    $lanIp = (Get-NetIPAddress -AddressFamily IPv4 -InterfaceIndex $lanIdx -ErrorAction SilentlyContinue | Select-Object -First 1).IPAddress
+    Ok ("LAN adapter: " + $c.InterfaceAlias + " " + $lanIp + " (use this IP as MQTT_HOST)")
+    if ($c.NetworkCategory -eq 'Public') { Warn ("network '" + $c.Name + "' is Public - the rules only allow Private; Settings > Network > " + $c.InterfaceAlias + " > Private network") }
+    else { Ok ("network '" + $c.Name + "' is " + $c.NetworkCategory) }
+} else {
+    Warn "no physical network adapter with a default route - connect to the garden Wi-Fi"
+}
+
+# -------------------------------------------------------------------- Network
+Section "Network (PC and both boards on one 2.4 GHz Wi-Fi)"
+$wlan = netsh wlan show interfaces 2>$null | Out-String
+if ($wlan -match '(?m)^\s*SSID\s*:\s*(.+?)\s*$') {
+    $ssid = $Matches[1]
+    if ($wlan -match '(?m)^\s*Channel\s*:\s*(\d+)') {
+        $ch = [int]$Matches[1]
+        if ($ch -gt 14) { Warn "PC Wi-Fi '$ssid' is on 5 GHz (channel $ch). ESP32 boards only join 2.4 GHz: WIFI_SSID in secrets.h must be a 2.4 GHz network on the same router/subnet" }
+        else { Ok "PC Wi-Fi '$ssid' on 2.4 GHz channel $ch (fix this channel on the router for the demo)" }
+    }
+}
+$vpn = @(Get-NetRoute -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
+    Where-Object { $phys -notcontains $_.InterfaceIndex } | ForEach-Object { $_.InterfaceAlias } | Select-Object -Unique)
+foreach ($v in $vpn) { Warn "VPN/virtual adapter '$v' has a default route - turn the VPN off if the boards cannot reach MQTT or the gateway page" }
 
 # -------------------------------------------------------------------- CoreIOT
 Section "Part 4 - CoreIOT"
