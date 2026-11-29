@@ -22,3 +22,4 @@ IoTReport_Template.docx
 
 # Local agent workspace
 .superpowers/
+*.egg-info/
