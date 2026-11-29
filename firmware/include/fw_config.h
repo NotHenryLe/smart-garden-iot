@@ -1,0 +1,35 @@
+// Build-time configuration shared by both nodes and the native tests.
+// Threshold defaults are not here: they live in gl::Thresholds (lib/garden_logic).
+#pragma once
+
+#include <stdint.h>
+
+// Firmware identity. FW_TITLE must equal the title of the OTA package on CoreIOT.
+#define FW_TITLE "garden-node-a"
+#define FW_VERSION "1.0.0"
+
+// Hardware variants, confirmed on the bench.
+#define USB_SWITCH_ACTIVE_HIGH 1  // USB switch channel turns on with a HIGH level
+#define ULTRASONIC_SINGLE_PIN 0   // 1 = trigger and echo share US_TRIG
+
+namespace cfg {
+
+// Timing (milliseconds).
+constexpr uint32_t NODE_A_REPORT_MS = 10000;  // Node A telemetry period
+constexpr uint32_t NODE_B_TANK_MS = 5000;     // Node B tank measurement + telemetry period
+constexpr uint32_t MOTION_DEBOUNCE_MS = 2000; // minimum gap between two motion events
+constexpr uint32_t NODE_B_STALE_MS = 60000;   // Node A treats Node B as gone after this
+
+// I2C addresses.
+constexpr uint8_t LCD_ADDR = 0x21;    // OhStem LCD 1602 example uses 0x21 (often 0x27 elsewhere)
+constexpr uint8_t DHT20_ADDR = 0x38;
+
+// Soil sensor raw ADC readings (12-bit) in dry air and in water.
+constexpr uint16_t SOIL_RAW_DRY = 3000;
+constexpr uint16_t SOIL_RAW_WET = 1200;
+
+// Ultrasonic distance from the sensor to the water surface (millimetres).
+constexpr uint16_t TANK_EMPTY_MM = 150;
+constexpr uint16_t TANK_FULL_MM = 30;
+
+}  // namespace cfg

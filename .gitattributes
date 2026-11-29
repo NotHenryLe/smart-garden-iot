@@ -1,0 +1,7 @@
+# Keep LF in the repository and in the working tree (Docker configs, scripts).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.docx binary
+*.bin binary
