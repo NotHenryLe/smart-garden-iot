@@ -32,4 +32,15 @@ constexpr uint16_t SOIL_RAW_WET = 1200;
 constexpr uint16_t TANK_EMPTY_MM = 150;
 constexpr uint16_t TANK_FULL_MM = 30;
 
+// Light sensor: true if the raw value goes down when it gets brighter.
+constexpr bool LIGHT_INVERTED = false;
+
+// IR remote (NEC) command codes; defaults of the common 17/21-key mini remote,
+// confirmed on the bench from the "IR protocol=... command=0x.." log lines.
+constexpr uint16_t IR_KEY_0 = 0x19;
+constexpr uint16_t IR_KEY_1 = 0x45;
+constexpr uint16_t IR_KEY_2 = 0x46;
+constexpr uint16_t IR_KEY_3 = 0x47;
+constexpr uint16_t IR_KEY_OK = 0x1C;
+
 }  // namespace cfg
