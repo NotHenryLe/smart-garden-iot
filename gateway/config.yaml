@@ -1,0 +1,33 @@
+# Smart-garden gateway configuration (no secrets here: tokens come from .env).
+target: coreiot            # default cloud target; override with --target local
+
+targets:
+  coreiot:                 # CoreIOT platform (ThingsBoard-based)
+    host: app.coreiot.io
+    mqtt_port: 1883
+    http_base: https://app.coreiot.io
+    token_env: COREIOT_GATEWAY_TOKEN
+    node_a_token_env: COREIOT_NODE_A_TOKEN
+  local:                   # self-hosted ThingsBoard CE (infra/docker-compose.yml, N07)
+    host: localhost
+    mqtt_port: 1884
+    http_base: http://localhost:9090
+    token_env: LOCAL_GATEWAY_TOKEN
+    node_a_token_env: LOCAL_NODE_A_TOKEN
+
+local_broker:              # Mosquitto in Docker (host port)
+  host: localhost
+  port: 1885
+
+http_port: 8080            # local UI + firmware file server
+public_host: null          # LAN IP the nodes use to reach this PC; auto-detected when null
+
+nodes:
+  node-a: {device_name: SG-NodeA-Controller, device_type: garden-controller}
+  node-b: {device_name: SG-NodeB-Tank, device_type: garden-tank}
+
+buffer_path: data/buffer.sqlite
+fw_dir: fw
+rpc_timeout_s: 10
+stats_interval_s: 10
+node_offline_s: 30

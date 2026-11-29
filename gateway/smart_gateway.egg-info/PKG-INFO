@@ -1,0 +1,14 @@
+Metadata-Version: 2.4
+Name: smart-gateway
+Version: 1.0.0
+Summary: Smart-garden IoT gateway: local MQTT <-> CoreIOT (ThingsBoard Gateway API)
+Requires-Python: >=3.12
+Requires-Dist: paho-mqtt<3,>=2.1
+Requires-Dist: fastapi>=0.115
+Requires-Dist: uvicorn>=0.30
+Requires-Dist: httpx>=0.27
+Requires-Dist: PyYAML>=6.0
+Requires-Dist: python-dotenv>=1.0
+Provides-Extra: dev
+Requires-Dist: pytest>=8; extra == "dev"
+Requires-Dist: respx>=0.21; extra == "dev"
