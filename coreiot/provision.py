@@ -22,6 +22,8 @@ import httpx
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import profiles  # noqa: E402
+
 GATEWAY = ("SG-Gateway", "garden-gateway", True)
 NODE_A = ("SG-NodeA-Controller", "garden-controller", False)
 NODE_B = ("SG-NodeB-Tank", "garden-tank", False)
@@ -107,6 +109,9 @@ def set_attributes(tb: httpx.Client, device_id: str, scope: str, values: dict[st
 
 def provision(tb: httpx.Client) -> dict[str, dict[str, str]]:
     """Creates/updates everything; returns {device name: {"id", "token"}}."""
+    ensure_device_profile(tb, GATEWAY[1])
+    ensure_device_profile(tb, NODE_A[1], profiles.controller_profile_data())
+    ensure_device_profile(tb, NODE_B[1], profiles.tank_profile_data())
     result: dict[str, dict[str, str]] = {}
     for name, profile, is_gateway in (GATEWAY, NODE_A, NODE_B):
         device_id, token = ensure_device(tb, name, profile, is_gateway)
