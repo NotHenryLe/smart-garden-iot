@@ -9,6 +9,7 @@
 #include "net.h"
 #include "sensors.h"
 #include "state.h"
+#include "web_ui.h"
 
 NodeA g;
 gl::PumpInterlock pump{gl::Thresholds{}};
@@ -126,6 +127,7 @@ void setup() {
     sensors_begin();
     local_ui_begin();
     net_begin();
+    web_begin();
     Serial.println("serial: t=self-test s=i2c-scan f=fan l=grow-light");
 }
 
@@ -138,6 +140,7 @@ void loop() {
     g.a.pump_ready = pump.ready(now, g.a.tank_pct, nodeb_age_ms(now));
     on_ir_key(local_ui_poll(now));
     net_poll(now);
+    web_poll();
     local_fallback(now);
     update_status_led();
     handle_serial();
