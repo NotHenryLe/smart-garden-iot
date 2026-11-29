@@ -31,6 +31,7 @@ struct Command {
 
 enum class ParseError { OK, BAD_JSON, NO_ID, UNKNOWN_METHOD, BAD_PARAMS };
 
+// On OK fills `out`. On UNKNOWN_METHOD / BAD_PARAMS only out.id is set, so the caller can reply.
 ParseError parse_command(const char* json, size_t len, Command& out, bool require_id = true);
 const char* parse_error_name(ParseError e);
 const char* method_name(Method m);

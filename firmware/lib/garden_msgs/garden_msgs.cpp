@@ -132,6 +132,7 @@ ParseError parse_command(const char* json, size_t len, Command& out, bool requir
     JsonVariantConst id = doc["id"];
     if (id.is<unsigned long>()) {
         c.id = static_cast<uint32_t>(id.as<unsigned long>());
+        out.id = c.id;  // kept on later errors so the caller can still reply
     } else if (require_id) {
         return ParseError::NO_ID;
     }

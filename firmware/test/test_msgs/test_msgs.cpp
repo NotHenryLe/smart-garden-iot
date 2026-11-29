@@ -73,6 +73,14 @@ void test_parse_rejects() {
     ASSERT_PARSE(gm::ParseError::BAD_PARAMS, parse(R"({"id":1,"method":"buzz","params":{"ms":0}})", c));
 }
 
+void test_parse_keeps_id_on_method_or_param_errors() {
+    gm::Command c{};
+    ASSERT_PARSE(gm::ParseError::UNKNOWN_METHOD, parse(R"({"id":31,"method":"fly"})", c));
+    TEST_ASSERT_EQUAL(31, c.id);
+    ASSERT_PARSE(gm::ParseError::BAD_PARAMS, parse(R"({"id":32,"method":"setFan","params":{"level":150}})", c));
+    TEST_ASSERT_EQUAL(32, c.id);
+}
+
 void test_parse_web_command_without_id() {
     gm::Command c;
     ASSERT_PARSE(gm::ParseError::OK, parse(R"({"method":"getState"})", c, false));
@@ -217,6 +225,7 @@ int main() {
     RUN_TEST(test_parse_set_pump);
     RUN_TEST(test_parse_set_pump_default_duration);
     RUN_TEST(test_parse_rejects);
+    RUN_TEST(test_parse_keeps_id_on_method_or_param_errors);
     RUN_TEST(test_parse_web_command_without_id);
     RUN_TEST(test_parse_grow_light_color);
     RUN_TEST(test_parse_scalar_params_from_dashboard_widgets);

@@ -4,7 +4,9 @@
 #include <Arduino.h>
 
 #include "actuators.h"
+#include "commands.h"
 #include "local_ui.h"
+#include "net.h"
 #include "sensors.h"
 #include "state.h"
 
@@ -24,24 +26,71 @@ int16_t trusted_tank_pct(uint32_t now_ms) {
 namespace {
 
 constexpr uint32_t LOG_MS = 2000;
-constexpr uint16_t IR_PUMP_S = 10;
+constexpr uint32_t FALLBACK_AFTER_MS = 60000;
+constexpr int32_t IR_PUMP_S = 10;
+constexpr int32_t AUTO_PUMP_S = 15;
 uint32_t last_log_ms = 0;
+uint32_t last_fallback_ms = 0;
 
-// Temporary IR actions for bench bring-up; Task 7 routes them through handle_command().
-void on_ir_key(IrKey key, uint32_t now_ms) {
+gm::Command make(gm::Method m) {
+    gm::Command c{};
+    c.method = m;
+    return c;
+}
+
+void on_ir_key(IrKey key) {
+    gm::Command c{};
     switch (key) {
-        case IrKey::K1: {
-            gl::PumpDeny d = pump.request_on(now_ms, IR_PUMP_S, false, g.a.tank_pct, nodeb_age_ms(now_ms));
-            g.a.last_deny = gl::deny_name(d);
-            Serial.printf("IR pump request: %s\n", g.a.last_deny);
+        case IrKey::K1:
+            c = make(gm::Method::SET_PUMP);
+            c.on = !g.a.pump;
+            c.value = IR_PUMP_S;
             break;
-        }
-        case IrKey::K2: set_fan(g.a.fan ? 0 : 100); break;
-        case IrKey::K3: set_grow_light(!g.a.grow_light, g.grow_color); break;
-        case IrKey::K0: g.a.mode_auto = !g.a.mode_auto; break;
-        case IrKey::OK: local_ui_next_page(); break;
-        case IrKey::NONE: break;
+        case IrKey::K2:
+            c = make(gm::Method::SET_FAN);
+            c.value = g.a.fan ? 0 : 100;
+            break;
+        case IrKey::K3:
+            c = make(gm::Method::SET_GROW_LIGHT);
+            c.on = !g.a.grow_light;
+            c.color = g.grow_color;
+            break;
+        case IrKey::K0:
+            c = make(gm::Method::SET_MODE);
+            c.mode_auto = !g.a.mode_auto;
+            break;
+        case IrKey::OK:
+            local_ui_next_page();
+            return;
+        case IrKey::NONE:
+            return;
     }
+    const CmdResult r = handle_command(c, CmdSource::IR);
+    Serial.printf("IR %s: %s\n", gm::method_name(c.method), r.ok ? "ok" : r.error);
+}
+
+// Simple version of the cloud rule chain, used only when the gateway is unreachable.
+void local_fallback(uint32_t now) {
+    if (!g.a.mode_auto || net_offline_ms(now) < FALLBACK_AFTER_MS) return;
+    if (now - last_fallback_ms < g.report_interval_s * 1000u) return;
+    last_fallback_ms = now;
+    const gl::Readings r{g.a.temp_c, g.a.climate_valid, g.a.light_pct, g.a.soil_pct, true};
+    const gl::AutoDecision d = gl::local_auto(r, g.thr, local_hour());
+    if (d.want_pump && !g.a.pump) {
+        gm::Command c = make(gm::Method::SET_PUMP);
+        c.on = true;
+        c.value = AUTO_PUMP_S;
+        handle_command(c, CmdSource::AUTO);
+    }
+    if (d.fan_level != g.a.fan) set_fan(d.fan_level);
+    if (d.grow_light != g.a.grow_light) set_grow_light(d.grow_light, g.grow_color);
+}
+
+void update_status_led() {
+    static uint32_t shown = 1;
+    const uint32_t color = net_online() ? 0x003000 : (g.ip.length() ? 0x302000 : 0x300000);
+    if (color != shown) status_led(color);
+    shown = color;
 }
 
 // Bench helpers on the serial monitor.
@@ -57,10 +106,10 @@ void handle_serial() {
 }
 
 void log_line() {
-    Serial.printf("A t=%.1f h=%.0f%s light=%u(raw %u) soil=%u(raw %u) tank=%d pump=%d fan=%u light_on=%d mode=%s\n",
+    Serial.printf("A t=%.1f h=%.0f%s light=%u(raw %u) soil=%u(raw %u) tank=%d pump=%d fan=%u light_on=%d mode=%s net=%d\n",
                   g.a.temp_c, g.a.humidity, g.a.climate_valid ? "" : "(invalid)", g.a.light_pct, g.light_raw,
                   g.a.soil_pct, g.soil_raw, g.a.tank_pct, g.a.pump, g.a.fan, g.a.grow_light,
-                  g.a.mode_auto ? "auto" : "manual");
+                  g.a.mode_auto ? "auto" : "manual", net_online());
 }
 
 }  // namespace
@@ -76,6 +125,7 @@ void setup() {
     actuators_begin();
     sensors_begin();
     local_ui_begin();
+    net_begin();
     Serial.println("serial: t=self-test s=i2c-scan f=fan l=grow-light");
 }
 
@@ -86,7 +136,10 @@ void loop() {
     const bool on = pump.tick(now, g.a.tank_pct);
     if (on != g.a.pump) set_pump(on);
     g.a.pump_ready = pump.ready(now, g.a.tank_pct, nodeb_age_ms(now));
-    on_ir_key(local_ui_poll(now), now);
+    on_ir_key(local_ui_poll(now));
+    net_poll(now);
+    local_fallback(now);
+    update_status_led();
     handle_serial();
     if (now - last_log_ms >= LOG_MS) {
         last_log_ms = now;
