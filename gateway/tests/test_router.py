@@ -327,3 +327,14 @@ def test_listeners_receive_snapshots(online_router):
     assert snap["target"] == "local"
     assert snap["nodes"]["node-a"]["device"] == A
     assert set(snap["stats"]) == {"msgs_up", "msgs_down", "buffer_len", "uptime_s"}
+
+
+def test_sim_key_forwarded_and_cleared(online_router, cloud):
+    # Node A always sends "sim" (empty = all sensors real) so CoreIOT's latest value is right.
+    snaps = []
+    online_router.add_listener(snaps.append)
+    feed(online_router, body={"ts": 5, "soil": 30, "sim": "soil,light"})
+    assert cloud.last("v1/gateway/telemetry") == {A: [{"ts": 5, "values": {"soil": 30, "sim": "soil,light"}}]}
+    feed(online_router, body={"ts": 6, "soil": 31, "sim": ""})
+    assert cloud.last("v1/gateway/telemetry") == {A: [{"ts": 6, "values": {"soil": 31, "sim": ""}}]}
+    assert snaps[-1]["nodes"]["node-a"]["telemetry"]["sim"] == ""

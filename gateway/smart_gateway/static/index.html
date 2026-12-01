@@ -109,6 +109,7 @@ const NODE_A_FIELDS = [
   ["tank_pct", "Tank (seen by A)", v => `${v} %`], ["pump", "Pump", onOff], ["pump_ready", "Pump ready", yesNo],
   ["fan", "Fan", v => `${v} %`], ["grow_light", "Grow light", onOff], ["mode", "Mode", v => v],
   ["last_deny", "Last refusal", v => v], ["sensor_error", "Sensor error", v => v], ["rssi", "Wi-Fi RSSI", v => `${v} dBm`],
+  ["sim", "Simulated sensors", simText],
 ];
 const NODE_B_FIELDS = [
   ["tank_pct", "Tank level", v => `${v} %`], ["tank_cm", "Water distance", v => `${v} cm`],
@@ -116,7 +117,9 @@ const NODE_B_FIELDS = [
   ["espnow_loss_pct", "ESP-NOW loss", v => `${v} %`], ["espnow_rx", "ESP-NOW frames", v => v],
   ["flame", "Flame", v => v ? "DETECTED" : "no"], ["air_ratio", "Air vs clean", v => `${v}×`],
   ["air_mv", "MQ-135 output", v => `${v} mV`], ["sensor_error", "Sensor error", v => v],
+  ["sim", "Simulated sensors", simText],
 ];
+function simText(v) { return v ? v : "none (all real)"; }
 function onOff(v) { return v ? "ON" : "OFF"; }
 function yesNo(v) { return v ? "yes" : "no"; }
 function el(tag, text) { const e = document.createElement(tag); e.textContent = text; return e; }

@@ -50,6 +50,7 @@ struct NodeAState {
     bool mode_auto;
     int8_t rssi;
     const char* last_deny;  // gl::deny_name() of the last refused pump request
+    const char* sim;        // simulated sensors, e.g. "soil,light"; null/empty = none
 };
 
 struct NodeBState {
@@ -67,6 +68,7 @@ struct NodeBState {
     uint16_t air_mv;     // MQ-135 output
     float air_ratio;     // air_mv / clean-air baseline
     bool air_valid;      // false while the baseline is still being learned
+    const char* sim;     // simulated sensors, e.g. "tank,air"; null/empty = none
 };
 
 // Builders return the JSON length, or 0 if `cap` is too small.

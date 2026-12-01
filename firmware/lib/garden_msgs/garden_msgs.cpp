@@ -176,6 +176,7 @@ size_t build_node_a_telemetry(const NodeAState& a, uint64_t ts_ms, char* out, si
     doc["mode"] = a.mode_auto ? "auto" : "manual";
     doc["rssi"] = a.rssi;
     if (a.last_deny != nullptr && strcmp(a.last_deny, "none") != 0) doc["last_deny"] = a.last_deny;
+    doc["sim"] = a.sim != nullptr ? a.sim : "";  // always sent, so clearing it reaches CoreIOT
     return finish(doc, out, cap);
 }
 
@@ -184,7 +185,7 @@ size_t build_node_b_telemetry(const NodeBState& b, uint64_t ts_ms, char* out, si
     if (ts_ms != 0) doc["ts"] = ts_ms;
     if (b.tank_valid && b.tank_pct >= 0) {
         doc["tank_pct"] = b.tank_pct;
-        doc["tank_cm"] = round1(b.tank_mm / 10.0);
+        if (b.tank_mm > 0) doc["tank_cm"] = round1(b.tank_mm / 10.0);  // 0 = simulated level
     } else {
         doc["sensor_error"] = "ultrasonic";
     }
@@ -198,6 +199,7 @@ size_t build_node_b_telemetry(const NodeBState& b, uint64_t ts_ms, char* out, si
     doc["flame_raw"] = b.flame_raw;
     doc["air_mv"] = b.air_mv;
     if (b.air_valid) doc["air_ratio"] = round2(b.air_ratio);
+    doc["sim"] = b.sim != nullptr ? b.sim : "";
     return finish(doc, out, cap);
 }
 

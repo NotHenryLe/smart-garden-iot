@@ -50,6 +50,7 @@ class SimNodes:
             "grow_light": False,
             "mode": "auto",
             "rssi": -60,
+            "sim": "",
         }
         self.b: dict[str, Any] = {
             "tank_pct": 80,
@@ -63,6 +64,7 @@ class SimNodes:
             "flame": False,
             "flame_raw": 4095,
             "air_mv": 45,
+            "sim": "",
             "air_ratio": 1.0,
         }
         self.force_a: dict[str, Any] = {}  # values pinned by a test or the CLI

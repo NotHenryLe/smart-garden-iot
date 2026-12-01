@@ -220,6 +220,42 @@ void test_node_b_air_ratio_omitted_while_learning() {
     TEST_ASSERT_FALSE(doc["air_ratio"].is<double>());
 }
 
+// Simulated sensors are named in "sim" so the dashboard and the report can tell them apart.
+// The key is always sent (empty = all real): CoreIOT keeps the latest value of a key,
+// so leaving it out would keep showing sensors that are no longer simulated.
+void test_sim_key_names_simulated_sensors() {
+    gm::NodeAState a = sample_a();
+    char buf[512];
+    JsonDocument doc;
+    gm::build_node_a_telemetry(a, 1, buf, sizeof buf);
+    deserializeJson(doc, buf);
+    TEST_ASSERT_EQUAL_STRING("", doc["sim"].as<const char*>());  // nothing simulated
+    a.sim = "soil,light";
+    gm::build_node_a_telemetry(a, 1, buf, sizeof buf);
+    deserializeJson(doc, buf);
+    TEST_ASSERT_EQUAL_STRING("soil,light", doc["sim"].as<const char*>());
+
+    gm::NodeBState b = sample_b();
+    b.sim = "tank,air";
+    gm::build_node_b_telemetry(b, 1, buf, sizeof buf);
+    deserializeJson(doc, buf);
+    TEST_ASSERT_EQUAL_STRING("tank,air", doc["sim"].as<const char*>());
+}
+
+// A simulated tank level has no measured distance behind it.
+void test_node_b_tank_without_distance() {
+    gm::NodeBState b = sample_b();
+    b.tank_mm = 0;
+    b.tank_pct = 64;
+    char buf[512];
+    gm::build_node_b_telemetry(b, 1, buf, sizeof buf);
+    JsonDocument doc;
+    deserializeJson(doc, buf);
+    TEST_ASSERT_EQUAL(64, doc["tank_pct"].as<int>());
+    TEST_ASSERT_FALSE(doc["tank_cm"].is<double>());
+    TEST_ASSERT_FALSE(doc["sensor_error"].is<const char*>());
+}
+
 void test_builders_report_small_buffer() {
     char buf[16];
     TEST_ASSERT_EQUAL(0, gm::build_node_a_telemetry(sample_a(), 1, buf, sizeof buf));
@@ -267,6 +303,8 @@ int main() {
     RUN_TEST(test_node_b_invalid_tank);
     RUN_TEST(test_node_b_safety_keys);
     RUN_TEST(test_node_b_air_ratio_omitted_while_learning);
+    RUN_TEST(test_sim_key_names_simulated_sensors);
+    RUN_TEST(test_node_b_tank_without_distance);
     RUN_TEST(test_builders_report_small_buffer);
     RUN_TEST(test_cmd_response_error);
     RUN_TEST(test_apply_config_partial);
