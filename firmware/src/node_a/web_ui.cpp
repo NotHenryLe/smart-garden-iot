@@ -39,7 +39,20 @@ void handle_state() {
     doc["fw"] = FW_VERSION;
     doc["uptime_s"] = millis() / 1000;
     doc["gateway_online"] = net_online();
+    char sim[112];
+    gs::apply_text(g.sim, "sim", sim, sizeof sim);  // status only, changes nothing
+    doc["sim"] = sim;
     send_json(200, doc);
+}
+
+// Body: one "sim ..." text command, as on the serial monitor.
+void handle_sim() {
+    char reply[112];
+    const bool ok = sim_command(server.arg("plain").c_str(), reply, sizeof reply);
+    JsonDocument out;
+    out["ok"] = ok;
+    out["reply"] = reply;
+    send_json(ok ? 200 : 400, out);
 }
 
 void handle_cmd() {
@@ -73,6 +86,7 @@ void web_begin() {
     server.on("/", HTTP_GET, [] { server.send_P(200, "text/html", INDEX_HTML); });
     server.on("/api/state", HTTP_GET, handle_state);
     server.on("/api/cmd", HTTP_POST, handle_cmd);
+    server.on("/api/sim", HTTP_POST, handle_sim);
     server.onNotFound([] { server.send(404, "text/plain", "not found"); });
     server.begin();
 }

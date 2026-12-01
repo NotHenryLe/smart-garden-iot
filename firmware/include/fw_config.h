@@ -11,6 +11,8 @@
 // Hardware variants, confirmed on the bench.
 #define USB_SWITCH_ACTIVE_HIGH 1  // USB switch channel turns on with a HIGH level
 #define ULTRASONIC_SINGLE_PIN 0   // 1 = trigger and echo share US_TRIG
+#define FAN_ACTIVE_LOW 0          // 1 = the fan module runs when its signal is LOW
+#define NODE_B_HAS_AIR_SENSOR 0   // MQ-135 unplugged on 01/12 (its cable went to the ultrasonic)
 
 namespace cfg {
 
@@ -46,6 +48,11 @@ constexpr uint32_t FLAME_SAMPLE_MS = 100;
 // in room air, ~100 mV on breath / hand sanitizer.
 constexpr uint32_t AIR_SAMPLE_MS = 1000;
 constexpr uint8_t AIR_WARMUP_SAMPLES = 30;
+
+// Sensors simulated from boot (gs::Sensor bits: 1 soil, 2 light, 4 tank, 8 flame,
+// 16 air). Bench 01/12: no soil for the probe, MQ-135 unplugged -> soil + air.
+// Change at run time with "sim ..." on the serial monitor or the Node A page.
+constexpr uint8_t SIM_DEFAULT_MASK = 1 | 16;
 
 // IR remote (NEC) command codes; defaults of the common 17/21-key mini remote,
 // confirmed on the bench from the "IR protocol=... command=0x.." log lines.

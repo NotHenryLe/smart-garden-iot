@@ -33,14 +33,25 @@ button.p{background:var(--accent);border-color:var(--accent);color:#fff}#msg{min
 <div class="row"><b>Mode</b><button data-c='{"method":"setMode","params":{"mode":"auto"}}'>Auto</button><button data-c='{"method":"setMode","params":{"mode":"manual"}}'>Manual</button></div>
 <div class="row"><b>Shade (Node B)</b><button data-c='{"method":"setShade","params":{"angle":0}}'>0&deg;</button><button data-c='{"method":"setShade","params":{"angle":90}}'>90&deg;</button><button data-c='{"method":"setShade","params":{"angle":180}}'>180&deg;</button><button data-c='{"method":"buzz","params":{"ms":500}}'>Beep</button></div>
 <p id="msg"></p></section>
+<section><h2>Simulation</h2><p class="sub" id="sim">-</p>
+<div class="row"><b>Soil</b><button data-s="sim soil 20">Dry 20 %</button><button data-s="sim soil 60">Moist 60 %</button><button data-s="sim soil real">Real</button></div>
+<div class="row"><b>Light</b><button data-s="sim light 10">Dark 10 %</button><button data-s="sim light 70">Bright 70 %</button><button data-s="sim light real">Real</button></div>
+<div class="row"><b>Tank</b><button data-s="sim tank 5">Low 5 %</button><button data-s="sim tank refill">Refill</button><button data-s="sim tank real">Real</button></div>
+<div class="row"><b>Flame / air</b><button data-s="sim flame 1">Flame</button><button data-s="sim flame 0">No flame</button><button data-s="sim air 2.2">Bad air</button><button data-s="sim air 1">Clean air</button></div>
+<div class="row"><input id="simtxt" placeholder="sim soil 35" style="flex:1;font:inherit;padding:5px"><button class="p" id="simgo">Run</button></div>
+</section>
 </main>
 <script>
-const A=[["temperature","Temperature"," &deg;C"],["humidity","Humidity"," %"],["soil","Soil moisture"," %"],["light","Light"," %"],["tank_pct","Tank"," %"],["pump","Pump",""],["fan","Fan"," %"],["grow_light","Grow light",""],["mode","Mode",""],["last_deny","Last refusal",""],["sensor_error","Sensor error",""],["rssi","Wi-Fi"," dBm"]];
-const B=[["tank_pct","Tank level"," %"],["tank_cm","Water distance"," cm"],["motion","Motion",""],["motion_count","Motion events",""],["shade","Shade"," &deg;"],["espnow_loss_pct","ESP-NOW loss"," %"],["flame","Flame",""],["air_ratio","Air vs clean"," x"],["air_mv","MQ-135"," mV"]];
-function fmt(v){return v===true?"ON":v===false?"OFF":v}
+async function sim(t){const r=await fetch("/api/sim",{method:"POST",body:t});const j=await r.json();
+document.getElementById("sim").textContent=j.reply;setTimeout(load,300)}
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-s]");if(b)sim(b.dataset.s)});
+document.getElementById("simgo").onclick=()=>sim(document.getElementById("simtxt").value);
+const A=[["temperature","Temperature"," &deg;C"],["humidity","Humidity"," %"],["soil","Soil moisture"," %"],["light","Light"," %"],["tank_pct","Tank"," %"],["pump","Pump",""],["fan","Fan"," %"],["grow_light","Grow light",""],["mode","Mode",""],["last_deny","Last refusal",""],["sensor_error","Sensor error",""],["rssi","Wi-Fi"," dBm"],["sim","Simulated",""]];
+const B=[["tank_pct","Tank level"," %"],["tank_cm","Water distance"," cm"],["motion","Motion",""],["motion_count","Motion events",""],["shade","Shade"," &deg;"],["espnow_loss_pct","ESP-NOW loss"," %"],["flame","Flame",""],["air_ratio","Air vs clean"," x"],["air_mv","MQ-135"," mV"],["sim","Simulated",""]];
+function fmt(v){return v===true?"ON":v===false?"OFF":v===""?"none":v}
 function fill(id,f,d){const e=document.getElementById(id);if(!d){e.innerHTML="<dt>No data</dt><dd></dd>";return}
 e.innerHTML=f.filter(x=>d[x[0]]!==undefined).map(x=>"<dt>"+x[1]+"</dt><dd>"+fmt(d[x[0]])+x[2]+"</dd>").join("")}
-async function load(){try{const s=await(await fetch("/api/state")).json();fill("a",A,s.node_a);fill("b",B,s.node_b);
+async function load(){try{const s=await(await fetch("/api/state")).json();fill("a",A,s.node_a);fill("b",B,s.node_b);document.getElementById("sim").textContent=s.sim;
 document.getElementById("sub").textContent="fw "+s.fw+" · gateway "+(s.gateway_online?"online":"offline")+" · up "+Math.round(s.uptime_s/60)+" min"}catch(e){document.getElementById("sub").textContent="offline"}}
 document.addEventListener("click",async e=>{const b=e.target.closest("button[data-c]");if(!b)return;
 const r=await fetch("/api/cmd",{method:"POST",body:b.dataset.c});const j=await r.json();

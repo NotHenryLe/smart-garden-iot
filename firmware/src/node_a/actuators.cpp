@@ -15,6 +15,12 @@ void usb_switch(uint8_t pin, bool on) {
     digitalWrite(pin, (on == (USB_SWITCH_ACTIVE_HIGH != 0)) ? HIGH : LOW);
 }
 
+// PWM duty for a fan level, inverted for an active-low module.
+void fan_write(uint8_t level) {
+    const uint32_t duty = level * 255u / 100u;
+    analogWrite(pins::FAN, FAN_ACTIVE_LOW ? 255 - duty : duty);
+}
+
 }  // namespace
 
 void actuators_begin() {
@@ -22,8 +28,12 @@ void actuators_begin() {
     pinMode(pins::USB_CH2, OUTPUT);
     usb_switch(pins::PUMP, false);
     usb_switch(pins::USB_CH2, false);
+    // A two-wire motor-driver fan module turns when D5 and D6 differ; a floating
+    // D6 can read HIGH and run it backwards, so D6 is held LOW.
+    pinMode(pins::FAN_B, OUTPUT);
+    digitalWrite(pins::FAN_B, LOW);
     pinMode(pins::FAN, OUTPUT);
-    analogWrite(pins::FAN, 0);
+    fan_write(0);
     grow.begin();
     grow.clear();
     grow.show();
@@ -39,7 +49,7 @@ void set_pump(bool on) {
 
 void set_fan(uint8_t level) {
     if (level > 100) level = 100;
-    analogWrite(pins::FAN, level * 255 / 100);
+    fan_write(level);
     g.a.fan = level;
 }
 
@@ -61,9 +71,9 @@ void actuators_self_test() {
     delay(2000);
     usb_switch(pins::PUMP, false);
     Serial.println("self-test: fan");
-    analogWrite(pins::FAN, 255);
+    fan_write(100);
     delay(2000);
-    analogWrite(pins::FAN, 0);
+    fan_write(g.a.fan);
     Serial.println("self-test: grow light");
     set_grow_light(true, g.grow_color);
     delay(2000);
@@ -73,4 +83,22 @@ void actuators_self_test() {
     delay(2000);
     status_led(0x000000);
     Serial.println("self-test: done");
+}
+
+void fan_port_test() {
+    struct Step {
+        uint8_t d5, d6;
+    };
+    constexpr Step STEPS[] = {{LOW, LOW}, {HIGH, LOW}, {LOW, HIGH}, {HIGH, HIGH}};
+    // D5 stays on its PWM channel (0 or full duty): a plain digitalWrite would not
+    // take the pin back from the LEDC peripheral.
+    for (const Step& s : STEPS) {
+        analogWrite(pins::FAN, s.d5 ? 255 : 0);
+        digitalWrite(pins::FAN_B, s.d6);
+        Serial.printf("fan test: D5=%s D6=%s -> does the fan turn? (4 s)\n", s.d5 ? "HIGH" : "LOW", s.d6 ? "HIGH" : "LOW");
+        delay(4000);
+    }
+    digitalWrite(pins::FAN_B, LOW);
+    fan_write(g.a.fan);
+    Serial.println("fan test: done (report which lines the fan turned on)");
 }

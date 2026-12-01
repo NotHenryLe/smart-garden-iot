@@ -20,9 +20,38 @@ uint32_t nodeb_age_ms(uint32_t now_ms) {
 }
 
 int16_t trusted_tank_pct(uint32_t now_ms) {
-    if (!g.nodeb_seen || !g.b.tank_valid) return -1;
-    if (nodeb_age_ms(now_ms) > static_cast<uint32_t>(g.thr.nodeb_stale_s) * 1000u) return -1;
+    // A simulated level replaces only the measurement: Node B must still be alive.
+    if (!g.nodeb_seen || nodeb_age_ms(now_ms) > static_cast<uint32_t>(g.thr.nodeb_stale_s) * 1000u) return -1;
+    if (g.sim.active(gs::TANK)) return g.sim.tank_pct();
+    if (!g.b.tank_valid) return -1;
     return g.b.tank_pct;
+}
+
+void sim_update_names() {
+    gs::mask_names(g.sim.mask() & (gs::SOIL | gs::LIGHT), g.sim_a, sizeof g.sim_a);
+    gs::mask_names(g.sim.mask() & (gs::TANK | gs::FLAME | gs::AIR), g.sim_b, sizeof g.sim_b);
+    g.a.sim = g.sim_a;
+    g.b.sim = g.sim_b;
+}
+
+void sim_apply_node_b() {
+    if (g.sim.active(gs::TANK)) {
+        g.b.tank_pct = g.sim.tank_pct();
+        g.b.tank_valid = true;
+        g.b.tank_mm = 0;  // no measured distance behind a simulated level
+    }
+    if (g.sim.active(gs::FLAME)) g.b.flame = g.sim.flame();
+    if (g.sim.active(gs::AIR)) {
+        g.b.air_ratio = g.sim.air_ratio();
+        g.b.air_valid = true;
+        g.b.air_mv = 0;
+    }
+}
+
+bool sim_command(const char* line, char* reply, size_t cap) {
+    const bool ok = gs::apply_text(g.sim, line, reply, cap);
+    sim_update_names();
+    return ok;
 }
 
 namespace {
@@ -31,6 +60,9 @@ constexpr uint32_t LOG_MS = 2000;
 constexpr uint32_t FALLBACK_AFTER_MS = 60000;
 constexpr int32_t IR_PUMP_S = 10;
 constexpr int32_t AUTO_PUMP_S = 15;
+constexpr const char* HELP =
+    "serial (end with Enter): t=self-test s=i2c-scan f=fan l=grow-light F=fan-port-test\n"
+    "  sim | sim off | sim all on | sim <soil|light|tank|flame|air> <on|off|value> | sim tank refill";
 uint32_t last_log_ms = 0;
 uint32_t last_fallback_ms = 0;
 
@@ -95,23 +127,43 @@ void update_status_led() {
     shown = color;
 }
 
-// Bench helpers on the serial monitor.
+// Bench helpers on the serial monitor, one command per line (press Enter).
+void run_serial_line(const char* line) {
+    if (strncmp(line, "sim", 3) == 0) {
+        char reply[112];
+        sim_command(line, reply, sizeof reply);
+        Serial.println(reply);
+        return;
+    }
+    if (strcmp(line, "t") == 0) actuators_self_test();
+    else if (strcmp(line, "s") == 0) i2c_scan();
+    else if (strcmp(line, "f") == 0) set_fan(g.a.fan ? 0 : 100);
+    else if (strcmp(line, "F") == 0) fan_port_test();
+    else if (strcmp(line, "l") == 0) set_grow_light(!g.a.grow_light, g.grow_color);
+    else if (line[0] != '\0') Serial.println(HELP);
+}
+
 void handle_serial() {
-    if (!Serial.available()) return;
-    switch (Serial.read()) {
-        case 't': actuators_self_test(); break;
-        case 's': i2c_scan(); break;
-        case 'f': set_fan(g.a.fan ? 0 : 100); break;
-        case 'l': set_grow_light(!g.a.grow_light, g.grow_color); break;
-        default: break;
+    static char line[64];
+    static size_t len = 0;
+    while (Serial.available()) {
+        const char c = static_cast<char>(Serial.read());
+        if (c == '\r' || c == '\n') {
+            line[len] = '\0';
+            run_serial_line(line);
+            len = 0;
+        } else if (len < sizeof line - 1) {
+            line[len++] = c;
+        }
     }
 }
 
 void log_line() {
-    Serial.printf("A t=%.1f h=%.0f%s light=%u(raw %u) soil=%u(raw %u) tank=%d pump=%d fan=%u light_on=%d mode=%s net=%d\n",
+    Serial.printf("A t=%.1f h=%.0f%s light=%u(raw %u) soil=%u(raw %u) tank=%d pump=%d fan=%u light_on=%d mode=%s net=%d "
+                  "sim=%s|%s\n",
                   g.a.temp_c, g.a.humidity, g.a.climate_valid ? "" : "(invalid)", g.a.light_pct, g.light_raw,
                   g.a.soil_pct, g.soil_raw, g.a.tank_pct, g.a.pump, g.a.fan, g.a.grow_light,
-                  g.a.mode_auto ? "auto" : "manual", net_online());
+                  g.a.mode_auto ? "auto" : "manual", net_online(), g.sim_a[0] ? g.sim_a : "-", g.sim_b[0] ? g.sim_b : "-");
 }
 
 }  // namespace
@@ -124,17 +176,20 @@ void setup() {
     g.a.mode_auto = true;
     g.a.tank_pct = -1;
     g.a.last_deny = "none";
+    g.sim.set_mask(cfg::SIM_DEFAULT_MASK);
+    sim_update_names();
     actuators_begin();
     sensors_begin();
     local_ui_begin();
     net_begin();
     hub_begin();
     web_begin();
-    Serial.println("serial: t=self-test s=i2c-scan f=fan l=grow-light");
+    Serial.println(HELP);
 }
 
 void loop() {
     const uint32_t now = millis();
+    g.sim.step(now, g.a.pump);
     sensors_poll(now);
     g.a.tank_pct = trusted_tank_pct(now);
     const bool on = pump.tick(now, g.a.tank_pct);

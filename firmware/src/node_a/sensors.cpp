@@ -43,6 +43,9 @@ void poll_adc() {
     uint8_t light = gl::light_percent(g.light_raw);
     g.a.light_pct = cfg::LIGHT_INVERTED ? 100 - light : light;
     g.a.soil_pct = gl::soil_percent(g.soil_raw, cfg::SOIL_RAW_DRY, cfg::SOIL_RAW_WET);
+    // Raw readings stay real (and logged); only the reported percentages are replaced.
+    if (g.sim.active(gs::LIGHT)) g.a.light_pct = g.sim.light_pct();
+    if (g.sim.active(gs::SOIL)) g.a.soil_pct = g.sim.soil_pct();
 }
 
 }  // namespace

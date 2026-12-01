@@ -14,6 +14,7 @@ constexpr uint8_t LIGHT = 1;        // A0 — light sensor (ADC1_CH0)
 constexpr uint8_t SOIL = 3;         // A2 — soil moisture sensor (ADC1_CH2)
 constexpr uint8_t GROW_LED = 6;     // D3 — 4x RGB LED module (NeoPixel)
 constexpr uint8_t FAN = 8;          // D5 — mini fan, PWM
+constexpr uint8_t FAN_B = 9;        // D6 — second wire of the fan port, held LOW
 constexpr uint8_t PUMP = 10;        // D7 — USB switch channel 1 (pump)
 constexpr uint8_t USB_CH2 = 17;     // D8 — USB switch channel 2 (spare)
 constexpr uint8_t IR_RX = 18;       // D9 — IR receiver
