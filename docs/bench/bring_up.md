@@ -60,7 +60,7 @@ Serial commands end with **Enter** (`help` lists them): `t` self-test, `s` I2C s
    Type `s` to scan again.
 2. From the log line every 2 s: soil raw value with the probe **in dry air**
    and **in a glass of water**; light raw value **covered** and **under a lamp**.
-3. Press keys **0, 1, 2, 3, OK** on the remote; copy each `IR protocol=... command=0x..` line.
+3. Press keys **0, 1, 2, 3** and the **gear** key (centre of the arrows; the kit remote has no OK) one at a time; copy each `IR protocol=... command=0x..` line. Kit remote, 01/12: 0x16, 0x0C, 0x18, 0x5E, gear 0x15.
 4. Type `t` (self-test): do the pump, fan, RGB module and on-board LED each run 2 s?
    **Fan:** if it turns all the time, type `F`: it sets D5/D6 to LOW/LOW, HIGH/LOW,
    LOW/HIGH, HIGH/HIGH for 4 s each. Report on which lines the fan turns (D6 is

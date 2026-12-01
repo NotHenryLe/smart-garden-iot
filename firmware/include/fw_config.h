@@ -54,12 +54,12 @@ constexpr uint8_t AIR_WARMUP_SAMPLES = 30;
 // Change at run time with "sim ..." on the serial monitor or the Node A page.
 constexpr uint8_t SIM_DEFAULT_MASK = 1 | 16;
 
-// IR remote (NEC) command codes; defaults of the common 17/21-key mini remote,
-// confirmed on the bench from the "IR protocol=... command=0x.." log lines.
-constexpr uint16_t IR_KEY_0 = 0x19;
-constexpr uint16_t IR_KEY_1 = 0x45;
-constexpr uint16_t IR_KEY_2 = 0x46;
-constexpr uint16_t IR_KEY_3 = 0x47;
-constexpr uint16_t IR_KEY_OK = 0x1C;
+// IR remote (NEC) command codes of the kit's remote (keys 0-9, A-F, arrows with a
+// gear key in the middle), read on the desktop bench 01/12. The gear key acts as OK.
+constexpr uint16_t IR_KEY_0 = 0x16;
+constexpr uint16_t IR_KEY_1 = 0x0C;
+constexpr uint16_t IR_KEY_2 = 0x18;
+constexpr uint16_t IR_KEY_3 = 0x5E;
+constexpr uint16_t IR_KEY_OK = 0x15;
 
 }  // namespace cfg

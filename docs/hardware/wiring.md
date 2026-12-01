@@ -43,7 +43,7 @@ graph LR
 | 4x RGB LED module | **D4-D3** | D3 | 6 | NeoPixel |
 | Mini fan | **D6-D5** | D5 | 8 | PWM; D6 (GPIO 9) is held LOW (`F` on the serial monitor tests the port) |
 | USB switch, 2 ch | **D8-D7** | D7 = ch 1 (pump), D8 = ch 2 | 10 / 17 | pump in USB output **1** |
-| IR receiver | **D10-D9** | D9 | 18 | remote: keys 0, 1, 2, 3, OK |
+| IR receiver | **D10-D9** | D9 | 18 | remote: 1 pump 10 s, 2 fan, 3 grow light, 0 AUTO/MANUAL, gear key (centre of the arrows) = next LCD page |
 | (status) | on-board RGB LED | — | 45 | |
 | (empty) | A2-A1, A4-A3 | — | — | keep empty (see rules) |
 
