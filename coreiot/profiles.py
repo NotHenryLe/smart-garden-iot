@@ -65,4 +65,12 @@ def controller_profile_data() -> dict[str, Any]:
 
 
 def tank_profile_data() -> dict[str, Any]:
-    return {"alarms": [alarm_rule("Tank low", "tank_pct", "<", 15, ">=", 20, severity="CRITICAL")]}
+    return {
+        "alarms": [
+            alarm_rule("Tank low", "tank_pct", "<", 15, ">=", 20, severity="CRITICAL"),
+            # Node B's flame sensor and MQ-135 (added 01/12). air_ratio = MQ-135
+            # output / clean-air baseline: room air ~1.0-1.2, breath ~2 on the bench.
+            alarm_rule("Fire detected", "flame", "==", True, "==", False, severity="CRITICAL"),
+            alarm_rule("Poor air", "air_ratio", ">", 1.5, "<", 1.3, severity="WARNING"),
+        ]
+    }

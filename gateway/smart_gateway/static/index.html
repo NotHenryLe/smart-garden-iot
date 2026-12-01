@@ -114,7 +114,8 @@ const NODE_B_FIELDS = [
   ["tank_pct", "Tank level", v => `${v} %`], ["tank_cm", "Water distance", v => `${v} cm`],
   ["motion", "Motion", yesNo], ["motion_count", "Motion events", v => v], ["shade", "Shade angle", v => `${v}°`],
   ["espnow_loss_pct", "ESP-NOW loss", v => `${v} %`], ["espnow_rx", "ESP-NOW frames", v => v],
-  ["sensor_error", "Sensor error", v => v],
+  ["flame", "Flame", v => v ? "DETECTED" : "no"], ["air_ratio", "Air vs clean", v => `${v}×`],
+  ["air_mv", "MQ-135 output", v => `${v} mV`], ["sensor_error", "Sensor error", v => v],
 ];
 function onOff(v) { return v ? "ON" : "OFF"; }
 function yesNo(v) { return v ? "yes" : "no"; }

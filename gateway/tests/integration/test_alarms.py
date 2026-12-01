@@ -54,3 +54,21 @@ def test_tank_low_alarm(sim_nodes_factory):
         assert wait_for(lambda: "Tank low" not in active_alarms(tb, node_b), 20), "alarm not cleared"
     finally:
         app.stop()
+
+
+def test_fire_and_poor_air_alarms(sim_nodes_factory):
+    tb = tb_client()
+    tokens, ids = provision_local(tb)
+    app = GatewayApp.from_files(target="local", env=tokens)
+    app.start()
+    try:
+        sim = sim_nodes_factory()
+        node_b = ids["SG-NodeB-Tank"]
+        sim.force_b.update({"flame": True, "flame_raw": 900, "air_ratio": 2.2})
+        assert wait_for(lambda: "Fire detected" in active_alarms(tb, node_b), 20), "fire alarm not raised"
+        assert wait_for(lambda: "Poor air" in active_alarms(tb, node_b), 20), "air alarm not raised"
+        sim.force_b.update({"flame": False, "flame_raw": 4095, "air_ratio": 1.0})
+        assert wait_for(lambda: "Fire detected" not in active_alarms(tb, node_b), 20), "fire alarm not cleared"
+        assert wait_for(lambda: "Poor air" not in active_alarms(tb, node_b), 20), "air alarm not cleared"
+    finally:
+        app.stop()

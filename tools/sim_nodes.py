@@ -4,6 +4,8 @@ rule chain and the dashboards be developed and tested without hardware.
 
     python tools/sim_nodes.py --host localhost --port 1885
     python tools/sim_nodes.py --temp 36          # force a high temperature (alarm test)
+    python tools/sim_nodes.py --flame            # Node B reports a flame (Fire detected)
+    python tools/sim_nodes.py --air-ratio 2.2    # Node B reports bad air (Poor air)
 """
 
 from __future__ import annotations
@@ -58,6 +60,10 @@ class SimNodes:
             "espnow_loss_pct": 0.0,
             "espnow_rx": 0,
             "espnow_lost": 0,
+            "flame": False,
+            "flame_raw": 4095,
+            "air_mv": 45,
+            "air_ratio": 1.0,
         }
         self.force_a: dict[str, Any] = {}  # values pinned by a test or the CLI
         self.force_b: dict[str, Any] = {}
@@ -157,6 +163,8 @@ class SimNodes:
             b["motion_count"] += 1
         b["tank_cm"] = round(15.0 - b["tank_pct"] * 0.12, 1)
         b["espnow_rx"] += 1
+        b["air_mv"] = int(min(1750, max(30, b["air_mv"] + self.rng.randint(-2, 2))))
+        b["air_ratio"] = round(b["air_mv"] / 45, 2)
         b.update(self.force_b)
 
     def _loop(self) -> None:
@@ -206,6 +214,8 @@ def main() -> None:
     parser.add_argument("--temp", type=float, help="pin Node A temperature")
     parser.add_argument("--soil", type=int, help="pin Node A soil moisture")
     parser.add_argument("--tank", type=int, help="start Node B tank level")
+    parser.add_argument("--flame", action="store_true", help="Node B reports a flame (Fire detected alarm)")
+    parser.add_argument("--air-ratio", type=float, help="pin Node B air_ratio (> 1.5 raises Poor air)")
     args = parser.parse_args()
 
     sim = SimNodes(args.host, args.port, args.interval_a, args.interval_b)
@@ -215,6 +225,10 @@ def main() -> None:
         sim.force_a["soil"] = args.soil
     if args.tank is not None:
         sim.b["tank_pct"] = args.tank
+    if args.flame:
+        sim.force_b.update({"flame": True, "flame_raw": 900})
+    if args.air_ratio is not None:
+        sim.force_b["air_ratio"] = args.air_ratio
     sim.start()
     print(f"simulating node-a/node-b on {args.host}:{args.port} — Ctrl-C to stop")
     try:
