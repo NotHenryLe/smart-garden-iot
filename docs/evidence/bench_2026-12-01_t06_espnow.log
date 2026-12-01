@@ -1,0 +1,51 @@
+﻿# T06 ESP-NOW on the bench, 01/12/2026: Node A = board 1 (10:20:ba:73:6e:98, COM8), Node B = board 2 (a4:cb:8f:f1:31:d4, COM6)
+# Both YoloUNO (ESP32-S3), ESP-NOW protocol v2, phone hotspot 2.4 GHz channel 6. Node B: flame sensor on A1-A0, MQ-135 on A3-A2.
+
+## Node A serial
+node-a garden-node-a fw 1.0.0
+I2C device at 0x38
+Wi-Fi connecting...
+Wi-Fi connected, IP 172.20.10.2, channel 6
+MQTT connected to 172.20.10.3:1885
+A t=29.0 h=60 light=10(raw 397) soil=100(raw 33) tank=-1 pump=0 fan=0 light_on=0 mode=auto net=1
+A t=29.0 h=60 light=11(raw 461) soil=100(raw 6) tank=-1 pump=0 fan=0 light_on=0 mode=auto net=1
+ESP-NOW: Node B A4:CB:8F:F1:31:D4
+
+## Node B serial
+node-b fw 1.0.0 (ESP-NOW v2)
+ESP-NOW pairing, first channel 6
+B tank_mm=0 tank=-1% motion=0 count=0 shade=90 flame=0(raw 4095) air=62mV base=0mV linked=0 ch=6
+ESP-NOW linked to 10:20:BA:73:6E:98 on channel 6
+B tank_mm=0 tank=-1% motion=0 count=0 shade=90 flame=0(raw 4095) air=62mV base=0mV linked=1 ch=6
+B tank_mm=0 tank=-1% motion=0 count=0 shade=90 flame=0(raw 4095) air=56mV base=0mV linked=1 ch=6
+B tank_mm=0 tank=-1% motion=0 count=0 shade=90 flame=0(raw 4095) air=62mV base=0mV linked=1 ch=6
+B tank_mm=0 tank=-1% motion=0 count=0 shade=90 flame=0(raw 4095) air=62mV base=0mV linked=1 ch=6
+B tank_mm=0 tank=-1% motion=0 count=0 shade=90 flame=0(raw 4095) air=60mV base=0mV linked=1 ch=6
+B tank_mm=0 tank=-1% motion=0 count=0 shade=90 flame=0(raw 4095) air=58mV base=0mV linked=1 ch=6
+B tank_mm=0 tank=-1% motion=0 count=0 shade=90 flame=0(raw 4095) air=61mV base=0mV linked=1 ch=6
+B tank_mm=0 tank=-1% motion=0 count=0 shade=90 flame=0(raw 4095) air=60mV base=0mV linked=1 ch=6
+
+## Broker (docker exec smart-garden-mosquitto-1 mosquitto_sub -v -t 'garden/node-b/#')
+garden/node-b/status {"online":false}
+garden/node-b/telemetry {"ts":1796100736123,"sensor_error":"ultrasonic","motion":false,"motion_count":0,"shade":90,"espnow_loss_pct":0,"espnow_rx":1,"espnow_lost":0,"flame":false,"flame_raw":4095,"air_mv":60}
+garden/node-b/status {"online":true}
+garden/node-b/telemetry {"ts":1796100741127,"sensor_error":"ultrasonic","motion":false,"motion_count":0,"shade":90,"espnow_loss_pct":0,"espnow_rx":2,"espnow_lost":0,"flame":false,"flame_raw":4095,"air_mv":60}
+garden/node-b/telemetry {"ts":1796100746131,"sensor_error":"ultrasonic","motion":false,"motion_count":0,"shade":90,"espnow_loss_pct":0,"espnow_rx":3,"espnow_lost":0,"flame":false,"flame_raw":4095,"air_mv":62}
+garden/node-b/telemetry {"ts":1796100751131,"sensor_error":"ultrasonic","motion":false,"motion_count":0,"shade":90,"espnow_loss_pct":0,"espnow_rx":4,"espnow_lost":0,"flame":false,"flame_raw":4095,"air_mv":63}
+garden/node-b/telemetry {"ts":1796100756131,"sensor_error":"ultrasonic","motion":false,"motion_count":0,"shade":90,"espnow_loss_pct":0,"espnow_rx":5,"espnow_lost":0,"flame":false,"flame_raw":4095,"air_mv":59}
+garden/node-b/telemetry {"ts":1796100761131,"sensor_error":"ultrasonic","motion":false,"motion_count":0,"shade":90,"espnow_loss_pct":0,"espnow_rx":6,"espnow_lost":0,"flame":false,"flame_raw":4095,"air_mv":58,"air_ratio":1}
+garden/node-b/telemetry {"ts":1796100766131,"sensor_error":"ultrasonic","motion":false,"motion_count":0,"shade":90,"espnow_loss_pct":0,"espnow_rx":7,"espnow_lost":0,"flame":false,"flame_raw":4095,"air_mv":61,"air_ratio":1.05}
+garden/node-b/telemetry {"ts":1796100771131,"sensor_error":"ultrasonic","motion":false,"motion_count":0,"shade":90,"espnow_loss_pct":0,"espnow_rx":8,"espnow_lost":0,"flame":false,"flame_raw":4095,"air_mv":61,"air_ratio":1.05}
+
+## Commands MQTT -> Node A -> ESP-NOW -> Node B and back (mosquitto_pub, replies on garden/+/cmd/resp)
+pub garden/node-b/cmd {"id":5,"method":"setShade","params":{"angle":0}}
+pub garden/node-b/cmd {"id":6,"method":"buzz","params":{"ms":200}}
+pub garden/node-b/cmd {"id":7,"method":"setShade","params":{"angle":200}}
+pub garden/node-a/cmd {"id":8,"method":"setPump","params":{"on":true,"duration":5}}
+garden/node-b/cmd/resp {"id":5,"ok":true}
+garden/node-b/cmd/resp {"id":6,"ok":true}
+garden/node-b/cmd/resp {"id":7,"ok":false,"error":"bad_params"}
+garden/node-a/cmd/resp {"id":8,"ok":false,"error":"tank_unknown"}
+
+# Result: paired on channel 6 in ~2 s, telemetry every 5 s relayed to MQTT, 0 frames lost; Node B commands ACKed;
+# out-of-range angle rejected; pump refused with tank_unknown (no ultrasonic yet) as designed.

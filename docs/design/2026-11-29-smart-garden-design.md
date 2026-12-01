@@ -122,6 +122,7 @@ Priority: **R** = required (core tier), **B** = buffer, **X** = bonus.
 | F14 | Alarms + email notifications: temperature > 35 °C, tank < 15 %, motion between 22:00–05:00, any node offline > 2 min | CoreIOT | T13 | R |
 | F15 | OTA: a new Node A firmware uploaded and assigned on CoreIOT is downloaded by the gateway, checksum-verified, served on the LAN and flashed by Node A, which reports `fw_state` and the new version | All | T14 | B |
 | F16 | ThingsBoard CE runs on the PC in Docker; the gateway switches between CoreIOT and local TB with one config value; the same profiles/dashboard/rule chain are imported there | PC | N07 | X |
+| F17 | Safety sensors on Node B (added 01/12): flame sensor (local beep + LED at once, `flame` telemetry, *Fire detected* alarm) and MQ-135 (`air_mv`, `air_ratio` to a learned clean-air baseline, *Poor air* alarm) | Node B, CoreIOT | T06, T13 | R |
 
 ## 6. Devices and wiring
 
@@ -146,11 +147,13 @@ ADC1 pins are required because ADC2 cannot be used while Wi-Fi is on.
 Pump and fan current may brown-out the board over USB; if Node A resets when the pump
 starts, the USB switch gets its own 5 V supply.
 
-### Node B — Yolo:Bit (ESP32) + expansion board
-Ultrasonic sensor (trigger/echo on one 2-signal port), PIR (digital), MG90 servo (servo header),
-on-board buzzer, 5×5 RGB matrix and buttons A/B. Pin numbers come from OhStem's
-`variants/yolobit/pins_arduino.h`; confirmed with the student on day 1.
-Node B does not join Wi-Fi; it only uses ESP-NOW.
+### Node B — YoloUNO (ESP32-S3), since 01/12
+Planned as a Yolo:Bit; moved to a second YoloUNO because the kit was not available
+(decision 01/12). Flame sensor on port A1-A0 (GPIO 1) and MQ-135 on A3-A2 (GPIO 3),
+read on ADC1 (the I2C pins are ADC2, unusable while ESP-NOW runs); later ultrasonic
+D4-D3 (trigger D3 / echo D4), PIR D6-D5, MG90 servo D8-D7, optional buzzer module
+D10-D9. The on-board RGB LED replaces the 5×5 matrix. Pins in `include/pins_node_b.h`.
+Node B does not join Wi-Fi; it only uses ESP-NOW (protocol v2 carries the new sensors).
 
 ## 7. Communication
 
@@ -333,6 +336,14 @@ English for code, README and this document. Also (builder-level calls):
 - Yolo:Bit pin numbers are taken from OhStem's `variants/yolobit/pins_arduino.h`; the ultrasonic
   module type (trigger/echo vs. single-pin) and the USB switch logic level are confirmed on the
   bench on day 1.
+
+Bench decisions by the student, 01/12 (laptop bring-up):
+- Node B runs permanently on a YoloUNO; three YoloUNO boards (16 MB flash, so
+  `default_16MB.csv` partitions): board 1 Node A, board 2 Node B, board 3 spare.
+- Flame sensor and MQ-135 added to Node B (F17), with *Fire detected* (CRITICAL) and
+  *Poor air* (WARNING, `air_ratio` > 1.5, clear < 1.3) alarms.
+- Network: a 2.4 GHz phone hotspot (campus HCMUT01 is WPA2-Enterprise on 5 GHz).
+- Firmware unit tests run in Docker on the laptop (`tools/test_native.ps1`).
 
 ## 14. Answered questions (29/11)
 1. CoreIOT account shows: editable Rule chains, OTA updates, Notification center, "Is gateway".
