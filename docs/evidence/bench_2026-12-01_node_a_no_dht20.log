@@ -1,4 +1,4 @@
-﻿# Node A (board 1, COM6) serial log, no DHT20 plugged in (01/12/2026)
+# Node A firmware on board a4:cb:8f:f1:31:d4 (COM6), which has no DHT20 (01/12/2026)
 # BEFORE the fix: DHT20::read() polls the bus for 1 s per read and floods the log
 # (1025 I2C errors in 15 s; excerpt)
 

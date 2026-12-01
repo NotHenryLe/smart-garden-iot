@@ -21,4 +21,6 @@ log excerpts and the demo-video timestamp as each element is finished.
 | Date | What | Evidence |
 |---|---|---|
 | 01/12 | Three YoloUNO boards: ESP32-S3, 16 MB flash, 8 MB PSRAM → Node A uses `default_16MB.csv` (6.25 MB OTA slots) | `bench_2026-12-01_flash_id.log` |
-| 01/12 | Node A flashed on board 1; with the DHT20 unplugged the loop stalled 1 s per read and flooded I2C errors; fixed by probing the sensor first | `bench_2026-12-01_node_a_no_dht20.log` |
+| 01/12 | Node A firmware on a board without a DHT20: the loop stalled 1 s per read and flooded I2C errors; fixed by probing the sensor first | `bench_2026-12-01_node_a_no_dht20.log` |
+| 01/12 | Port probe (`pio run -e probe`) identifies each module: DHT20 at 0x38 on board 1; flame and MQ-135 are analog modules (must use A ports, not I2C) | `bench_2026-12-01_probe.log` |
+| 01/12 | Node A on board 1: DHT20 28.0 °C / 58 %, Wi-Fi on the phone hotspot, MQTT status + telemetry received by Mosquitto (Task 7 path) | `bench_2026-12-01_node_a_dht20_mqtt.log` |
