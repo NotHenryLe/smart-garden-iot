@@ -337,3 +337,19 @@ IR setPump: tank_unknown
  115.7s A t=31.1 h=60 light=55(raw 2251) soil=43(raw 0) tank=-1 pump=0 fan=100 light_on=0 mode=auto net=0 sim=soil|air
  117.6s A t=31.1 h=60 light=55(raw 2250) soil=43(raw 0) tank=-1 pump=0 fan=100 light_on=0 mode=auto net=0 sim=soil|air
  119.6s A t=31.1 h=60 light=55(raw 2251) soil=43(raw 0) tank=-1 pump=0 fan=100 light_on=0 mode=auto net=0 sim=soil|air
+--- COM7 2026-12-01 23:58:33 timestamped
+   1.5s A t=31.3 h=60 light=55(raw 2232) soil=23(raw 0) tank=0 pump=0 fan=100 light_on=0 mode=auto net=0 sim=soil|air
+   3.5s A t=31.3 h=60 light=54(raw 2231) soil=22(raw 0) tank=0 pump=0 fan=100 light_on=0 mode=auto net=0 sim=soil|air
+   3.7s IR protocol=UNKNOWN address=0x0000 command=0x0000
+   3.8s IR protocol=UNKNOWN address=0x0000 command=0x0000
+   3.8s IR protocol=UNKNOWN address=0x0000 command=0x0000
+   3.8s IR protocol=UNKNOWN address=0x0000 command=0x0000
+   3.8s IR protocol=UNKNOWN address=0x0000 command=0x0000
+   3.8s IR protocol=UNKNOWN address=0x0000 command=0x0000
+   4.0s IR protocol=UNKNOWN address=0x0000 command=0x0000
+   4.1s IR protocol=UNKNOWN address=0x0000 command=0x0000
+   4.4s IR protocol=UNKNOWN address=0x0000 command=0x0000
+   4.4s IR protocol=UNKNOWN address=0x0000 command=0x0000
+   4.5s IR protocol=UNKNOWN address=0x0000 command=0x0000
+   4.5s IR protocol=UNKNOWN address=0x0000 command=0x0000
+   5.5s A t=31.3 h=59 light=54(raw 2221) soil=22(raw 0) tank=0 pump=0 fan=100 light_on=0 mode=auto net=0 sim=soil|air
