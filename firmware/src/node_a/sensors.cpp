@@ -25,7 +25,9 @@ uint16_t read_avg(uint8_t pin) {
 }
 
 void poll_dht() {
-    if (dht.read() == DHT20_OK) {
+    // Probe first: with the DHT20 unplugged, read() polls the bus for 1 s and
+    // logs an I2C error every few ms, stalling the loop (seen on the bench 01/12).
+    if (dht.isConnected() && dht.read() == DHT20_OK) {
         g.a.temp_c = dht.getTemperature();
         g.a.humidity = dht.getHumidity();
         dht_failures = 0;
