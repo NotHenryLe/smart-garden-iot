@@ -66,3 +66,9 @@
  114.9s B tank_mm=661 tank=0% motion=0 count=9 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=1
  116.9s B tank_mm=685 tank=0% motion=1 count=10 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=1
  118.9s B tank_mm=685 tank=0% motion=1 count=10 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=1
+--- COM5 2026-12-02 00:06:50 timestamped
+   1.3s ESP-NOW pairing, first channel 1
+   1.4s B tank_mm=2682 tank=0% motion=0 count=0 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=0 ch=1
+   1.4s ESP-NOW linked to 10:20:BA:73:6E:98 on channel 1
+   3.3s B tank_mm=2682 tank=0% motion=0 count=0 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=1
+   5.3s B tank_mm=2682 tank=0% motion=0 count=0 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=1

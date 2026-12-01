@@ -181,6 +181,14 @@ void test_air_ratio() {
     TEST_ASSERT_FLOAT_WITHIN(0.001, 0.0, gl::air_ratio(100, 0));  // no baseline yet
 }
 
+void test_buzz_duration_capped() {
+    TEST_ASSERT_EQUAL(0, gl::clamp_buzz_ms(0, 200));
+    TEST_ASSERT_EQUAL(0, gl::clamp_buzz_ms(-5, 200));
+    TEST_ASSERT_EQUAL(150, gl::clamp_buzz_ms(150, 200));
+    TEST_ASSERT_EQUAL(200, gl::clamp_buzz_ms(1500, 200));
+    TEST_ASSERT_EQUAL(0, gl::clamp_buzz_ms(500, 0));  // cap 0 = buzzer muted
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_soil_percent_maps_and_clamps);
@@ -201,5 +209,6 @@ int main() {
     RUN_TEST(test_flame_detector_with_hysteresis);
     RUN_TEST(test_air_baseline_learns_then_tracks_down);
     RUN_TEST(test_air_ratio);
+    RUN_TEST(test_buzz_duration_capped);
     return UNITY_END();
 }

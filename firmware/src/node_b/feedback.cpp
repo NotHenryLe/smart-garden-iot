@@ -3,6 +3,8 @@
 #include <Adafruit_NeoPixel.h>
 #include <Arduino.h>
 
+#include "fw_config.h"
+#include "garden_logic.h"
 #include "pins_node_b.h"
 
 namespace {
@@ -31,6 +33,8 @@ void feedback_begin() {
 }
 
 void buzz(uint16_t ms) {
+    ms = gl::clamp_buzz_ms(ms, cfg::BUZZER_MAX_MS);
+    if (ms == 0) return;
     ledcWriteTone(BUZZER_CH, TONE_HZ);
     buzzing = true;
     buzz_start_ms = millis();

@@ -43,6 +43,11 @@ constexpr uint16_t FLAME_ON_BELOW = 2000;
 constexpr uint16_t FLAME_OFF_ABOVE = 3000;
 constexpr uint32_t FLAME_SAMPLE_MS = 100;
 
+// Node B buzzer, kept quiet on request (02/12): no beep at boot and every sound
+// (flame alarm, night-motion "buzz" RPC, Beep button) cut to BUZZER_MAX_MS. 0 = muted.
+constexpr bool BOOT_BEEP = false;
+constexpr uint16_t BUZZER_MAX_MS = 200;
+
 // MQ-135 (Node B): read in millivolts once per second; the clean-air baseline
 // is the median of the first AIR_WARMUP_SAMPLES readings. Bench 01/12: ~45 mV
 // in room air, ~100 mV on breath / hand sanitizer.

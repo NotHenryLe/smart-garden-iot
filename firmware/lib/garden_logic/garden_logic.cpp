@@ -132,4 +132,9 @@ float air_ratio(uint16_t mv, uint16_t baseline_mv) {
     return static_cast<float>(mv) / static_cast<float>(baseline_mv);
 }
 
+uint16_t clamp_buzz_ms(int32_t requested_ms, uint16_t max_ms) {
+    if (requested_ms <= 0) return 0;
+    return requested_ms > max_ms ? max_ms : static_cast<uint16_t>(requested_ms);
+}
+
 }  // namespace gl

@@ -132,7 +132,7 @@ send `b` for the ESP-NOW loss test (Task 21).
 
 ### Report
 
-1. At boot the servo moves to 90° and the buzzer beeps once?
+1. At boot the servo moves to 90° (no boot beep since 02/12: `BOOT_BEEP false`; every buzz is cut to `BUZZER_MAX_MS` 200 ms in `fw_config.h`).
 2. Log line `B ... flame=0(raw ...)`: the idle raw value, then a lighter flame
    15-20 cm away: `B flame DETECTED`, buzzer + blinking top-left dot? (`air=0mV` is
    expected: the MQ-135 is unplugged, `NODE_B_HAS_AIR_SENSOR 0`.)

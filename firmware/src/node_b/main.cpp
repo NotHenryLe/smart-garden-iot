@@ -82,7 +82,7 @@ void setup() {
     feedback_begin();
     shade_begin();
     safety_begin();
-    buzz(100);
+    if (cfg::BOOT_BEEP) buzz(100);
     link_begin();
     set_command_handler(on_command);
     tank_mm = tank_read_mm();
