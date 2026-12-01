@@ -24,3 +24,4 @@ log excerpts and the demo-video timestamp as each element is finished.
 | 01/12 | Node A firmware on a board without a DHT20: the loop stalled 1 s per read and flooded I2C errors; fixed by probing the sensor first | `bench_2026-12-01_node_a_no_dht20.log` |
 | 01/12 | Port probe (`pio run -e probe`) identifies each module: DHT20 at 0x38 on board 1; flame and MQ-135 are analog modules (must use A ports, not I2C) | `bench_2026-12-01_probe.log` |
 | 01/12 | Node A on board 1: DHT20 28.0 °C / 58 %, Wi-Fi on the phone hotspot, MQTT status + telemetry received by Mosquitto (Task 7 path) | `bench_2026-12-01_node_a_dht20_mqtt.log` |
+| 01/12 | Flame sensor (board 2, A0) idles at 4095; MQ-135 (board 3, A1) idles ~53 raw and rises to 121 on breath / sanitizer (weak, needs mV reading + baseline ratio). Flame response itself still to be logged | `bench_2026-12-01_flame_mq135.log` |
