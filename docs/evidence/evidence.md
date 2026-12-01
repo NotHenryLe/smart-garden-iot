@@ -5,7 +5,7 @@ log excerpts and the demo-video timestamp as each element is finished.
 
 | Code | Element | Status | Evidence | Video |
 |---|---|---|---|---|
-| T06 | ESP-NOW | bench OK 01/12 (pairing, telemetry, commands + ACK); loss test (Task 21) pending | `bench_2026-12-01_t06_espnow.log` | |
+| T06 | ESP-NOW | bench OK 01/12 between two YoloUNOs (pairing, telemetry, commands + ACK); re-capture with the final Yolo:Bit Node B; loss test (Task 21) pending | `bench_2026-12-01_t06_espnow.log` | |
 | T07 | On-device web server | pending | | |
 | T08 | PC gateway | pending | | |
 | T10 | Gateway local UI | pending | | |
@@ -17,6 +17,10 @@ log excerpts and the demo-video timestamp as each element is finished.
 | N07 | Self-hosted ThingsBoard | pending | | |
 
 ## Bench log (hardware bring-up)
+
+Rows dated 01/12 come from the laptop bench with three borrowed YoloUNO boards
+("board 1/2/3"); the final hardware is one YoloUNO + the kit's Yolo:Bit
+(`docs/hardware/wiring.md`).
 
 | Date | What | Evidence |
 |---|---|---|

@@ -288,11 +288,12 @@ void test_apply_config_partial();    // {"soil_dry":40} changes only soil_dry; {
 
 ### Task 9: Node B firmware (T06 sender side)
 
-> **Changed 01/12 (bench):** Node B runs on a YoloUNO (ESP32-S3) instead of the Yolo:Bit, gains a
-> flame sensor and an MQ-135 (`src/node_b/safety.*`, `gl::FlameDetector`, `gl::AirBaseline`,
-> ESP-NOW protocol v2, node-b keys `flame`, `flame_raw`, `air_mv`, `air_ratio`, alarms *Fire detected*
-> and *Poor air*), shows its link on the on-board RGB LED and starts the burst test on a BOOT press
-> after boot. See the design doc (F17, §6) and `docs/bench/bring_up.md` Part 2.
+> **Changed 01/12 (bench):** Node B gained a flame sensor and an MQ-135 (`src/node_b/safety.*`,
+> `gl::FlameDetector`, `gl::AirBaseline`, ESP-NOW protocol v2, node-b keys `flame`, `flame_raw`,
+> `air_mv`, `air_ratio`, alarms *Fire detected* and *Poor air*). While the kit was missing it ran
+> on a borrowed YoloUNO; the **final Node B is the Yolo:Bit again**, so the firmware must be ported
+> back (pins, 5x5 matrix, button A): see `docs/handoff/2026-12-01-laptop-bench.md` §6 and
+> `docs/hardware/wiring.md`.
 
 **Files:**
 - Create: `firmware/src/node_b/{main.cpp,tank.h,tank.cpp,motion.h,motion.cpp,shade.h,shade.cpp,feedback.h,feedback.cpp,espnow_link.h,espnow_link.cpp}`

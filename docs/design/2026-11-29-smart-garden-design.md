@@ -147,13 +147,15 @@ ADC1 pins are required because ADC2 cannot be used while Wi-Fi is on.
 Pump and fan current may brown-out the board over USB; if Node A resets when the pump
 starts, the USB switch gets its own 5 V supply.
 
-### Node B — YoloUNO (ESP32-S3), since 01/12
-Planned as a Yolo:Bit; moved to a second YoloUNO because the kit was not available
-(decision 01/12). Flame sensor on port A1-A0 (GPIO 1) and MQ-135 on A3-A2 (GPIO 3),
-read on ADC1 (the I2C pins are ADC2, unusable while ESP-NOW runs); later ultrasonic
-D4-D3 (trigger D3 / echo D4), PIR D6-D5, MG90 servo D8-D7, optional buzzer module
-D10-D9. The on-board RGB LED replaces the 5×5 matrix. Pins in `include/pins_node_b.h`.
-Node B does not join Wi-Fi; it only uses ESP-NOW (protocol v2 carries the new sensors).
+### Node B — Yolo:Bit (ESP32) + expansion board (final, 01/12)
+Flame sensor on P0 (GPIO 32) and MQ-135 on P1 (GPIO 33) — with ESP-NOW running only
+ADC1 (P0, P1, P2 via GPIO 39) can read analog — PIR on P2, ultrasonic trigger/echo on
+the P14.P15 port, MG90 servo on the P10 servo header, on-board buzzer, 5×5 RGB matrix
+and buttons A/B. P3.P6 and P16.P12 stay free (strapping pins). Full table:
+`docs/hardware/wiring.md`. Node B does not join Wi-Fi; it only uses ESP-NOW
+(protocol v2 carries the safety sensors).
+On the laptop bench (01/12) Node B ran on a second YoloUNO while the kit was missing;
+that build is a stopgap and the firmware is to be ported back to the Yolo:Bit.
 
 ## 7. Communication
 
@@ -337,9 +339,11 @@ English for code, README and this document. Also (builder-level calls):
   module type (trigger/echo vs. single-pin) and the USB switch logic level are confirmed on the
   bench on day 1.
 
-Bench decisions by the student, 01/12 (laptop bring-up):
-- Node B runs permanently on a YoloUNO; three YoloUNO boards (16 MB flash, so
-  `default_16MB.csv` partitions): board 1 Node A, board 2 Node B, board 3 spare.
+Bench decisions by the student, 01/12 (laptop bring-up; details in
+`docs/handoff/2026-12-01-laptop-bench.md`):
+- Final hardware: one YoloUNO = Node A, the AIoT kit's Yolo:Bit = Node B (after a
+  day of running Node B on a borrowed YoloUNO). YoloUNO flash is 16 MB, so Node A
+  uses `default_16MB.csv` partitions.
 - Flame sensor and MQ-135 added to Node B (F17), with *Fire detected* (CRITICAL) and
   *Poor air* (WARNING, `air_ratio` > 1.5, clear < 1.3) alarms.
 - Network: a 2.4 GHz phone hotspot (campus HCMUT01 is WPA2-Enterprise on 5 GHz).

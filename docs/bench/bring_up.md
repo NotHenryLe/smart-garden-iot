@@ -4,12 +4,13 @@ Work through the parts in order; send Claude the items marked **Report**.
 Commands run from the repository folder (`D:\IoT_Assignment` on the desktop,
 `D:\Smart_Garden_IoT\smart-garden-iot` on the laptop).
 
-Three YoloUNO boards are told apart by MAC (COM numbers change):
-board 1 `10:20:ba:73:6e:98` = Node A, board 2 `a4:cb:8f:f1:31:d4` = Node B,
-board 3 `a4:cb:8f:eb:2b:0c` = spare. Always pass `--upload-port` / `--port`.
-To see what a port reads before flashing a node, flash the `probe` env and run
-`tools/serial_watch.py` (see their headers). Firmware unit tests run in Docker:
-`tools/test_native.ps1`.
+Final hardware (01/12): **YoloUNO = Node A, AIoT kit Yolo:Bit = Node B**. Full
+wiring: `docs/hardware/wiring.md`; what was done on the laptop bench:
+`docs/handoff/2026-12-01-laptop-bench.md`. With two boards plugged in, always pass
+`--upload-port` / `--port` (COM numbers change between sessions).
+To see what a YoloUNO port reads before flashing a node, flash the `probe` env and
+run `tools/serial_watch.py` (see their headers). Without a host compiler, firmware
+unit tests run in Docker: `tools/test_native.ps1`.
 
 ## Part 1 — Node A on the bench (Task 6)
 
@@ -68,44 +69,47 @@ If the upload cannot find the board, hold **BOOT**, press **RESET**, release
 
 8. A photo of the wired board for the report.
 
-## Part 2 — Node B (YoloUNO, board 2) on the bench (Task 9)
+## Part 2 — Node B (Yolo:Bit on the expansion board) on the bench (Task 9)
 
-Since 01/12 Node B is a second YoloUNO (the Yolo:Bit kit was not available)
-and also carries a flame sensor and an MQ-135. Analog modules only use their
-yellow wire; keep ports **A2-A1** and **A4-A3** empty (overlapping pins, A4 = SDA).
+> **Firmware status (01/12):** `node_b` still builds for the YoloUNO used as a
+> stopgap on the laptop bench. Port it back to the Yolo:Bit first (handoff doc,
+> section 6, step 2); the commands below assume that is done.
 
-| Module | YoloUNO port | GPIO |
+Wiring on the expansion board (details and rules in `docs/hardware/wiring.md`):
+
+| Module | Port | GPIO |
 |---|---|---|
-| Flame sensor | **A1-A0** | 1 |
-| MQ-135 air quality | **A3-A2** | 3 |
-| Ultrasonic (trigger/echo) | **D4-D3** (D3 trig, D4 echo) | 6 / 7 |
-| PIR | **D6-D5** | 8 |
-| Servo MG90 | **D8-D7** | 10 |
-| Buzzer module (optional) | **D10-D9** | 18 |
+| Flame sensor | **P0** | 32 |
+| MQ-135 air quality | **P1** | 33 |
+| PIR | **P2** | 27 |
+| Ultrasonic (trigger/echo) | **P14.P15** | 19 / 23 |
+| Servo MG90 | **P10** servo header | 26 |
+| Buzzer, 5x5 matrix, button A | on-board | 25, 4, 35 |
 
-The on-board RGB LED replaces the Yolo:Bit 5x5 matrix: green = linked to
-Node A, red = not linked, blinking orange = flame. The ESP-NOW loss test
-(Task 21) starts with a **BOOT press after boot** or by typing `b` (holding
-BOOT at reset enters the bootloader on the ESP32-S3).
+Keep **P3.P6** and **P16.P12** free (boot strapping pins). Mount the ultrasonic
+sensor above the water tank, pointing down. Hold button A at boot for the ESP-NOW
+loss test (Task 21).
 
 ```bash
-~/.platformio/penv/Scripts/pio.exe run -e node_b -t upload --upload-port COM6 -d firmware
+~/.platformio/penv/Scripts/pio.exe run -e node_b -t upload --upload-port COMx -d firmware
 ```
 
 ```bash
-~/.platformio/penv/Scripts/pio.exe device monitor -e node_b --port COM6 -d firmware
+~/.platformio/penv/Scripts/pio.exe device monitor -e node_b --port COMx -d firmware
 ```
 
 ### Report
 
-1. Log line `B ... flame=0(raw ...) air=..mV base=..mV`: after ~30 s `base` is set
-   (clean-air baseline). Hold a lighter flame 15-20 cm away: `B flame DETECTED`?
-   Breath / hand sanitizer near the MQ-135: how high does `air` go?
-2. With Node A on Wi-Fi: `ESP-NOW linked to ...` and the LED turns green?
-   (Bench 01/12: linked on channel 6, 0 frames lost.)
-3. Later, with the kit: log `B tank_mm=...` with the tank **empty** and **full**;
-   wave at the PIR (`count=` goes up); servo at 90° after boot; single SIG pin
-   or separate TRIG/ECHO on the ultrasonic module?
+1. At boot the servo moves to 90° and the buzzer beeps once?
+2. Log line `B ... flame=0(raw ...) air=..mV base=..mV`: after ~30 s `base` is set.
+   Lighter flame 15-20 cm away: `B flame DETECTED`, buzzer + matrix alarm?
+   Breath / hand sanitizer near the MQ-135: how high does `air` go? (If it stays ~0,
+   see the MQ-135 note in wiring.md.)
+3. `B tank_mm=...` with the tank **empty** and **full** (if it stays 0: swap trig/echo,
+   or the module is single-pin).
+4. Wave at the PIR: does `count=` go up?
+5. With Node A on Wi-Fi: `ESP-NOW linked to ...` and the top-left matrix dot turns green?
+   (Laptop bench 01/12 with two YoloUNOs: linked on channel 6, 0 frames lost.)
 
 ## Part 3 — PC side (Tasks 7, 14, 15)
 
