@@ -13,7 +13,6 @@ https://github.com/AITT-VN/ohstem_arduino_board) and are what the firmware uses.
 graph LR
   subgraph NB["Node B - Yolo:Bit + expansion board (ESP32)"]
     FL[Flame sensor] -->|P0| B((Yolo:Bit))
-    MQ[MQ-135] -->|P1| B
     PIR[PIR] -->|P2| B
     US[Ultrasonic] -->|P14.P15| B
     B -->|P10 servo header| SV[Servo MG90]
@@ -42,7 +41,7 @@ graph LR
 | Light sensor | **A1-A0** | A0 | 1 | ADC1 |
 | Soil moisture | **A3-A2** | A2 | 3 | ADC1, calibrate dry/wet |
 | 4x RGB LED module | **D4-D3** | D3 | 6 | NeoPixel |
-| Mini fan | **D6-D5** | D5 | 8 | PWM |
+| Mini fan | **D6-D5** | D5 | 8 | PWM; D6 (GPIO 9) is held LOW (`F` on the serial monitor tests the port) |
 | USB switch, 2 ch | **D8-D7** | D7 = ch 1 (pump), D8 = ch 2 | 10 / 17 | pump in USB output **1** |
 | IR receiver | **D10-D9** | D9 | 18 | remote: keys 0, 1, 2, 3, OK |
 | (status) | on-board RGB LED | — | 45 | |
@@ -63,9 +62,9 @@ YoloUNO port rules, confirmed on the bench 01/12 with the `probe` firmware:
 | Module | Expansion-board port | Signal pin used | GPIO | Notes |
 |---|---|---|---|---|
 | Flame sensor | **P0** (left side) | P0 | 32 | ADC1; idles high (raw 4095), drops on flame |
-| MQ-135 air quality | **P1** (left side) | P1 | 33 | ADC1; see the MQ-135 note below |
+| MQ-135 air quality | *unplugged* (was P1) | P1 | 33 | removed 01/12: its cable now connects the ultrasonic; air quality is simulated on Node A (`NODE_B_HAS_AIR_SENSOR 0`) |
 | PIR motion | **P2** (left side) | P2 | 27 | digital |
-| Ultrasonic (trig/echo) | **P14.P15** (right side) | P14 / P15 | 19 / 23 | which wire is trig must be checked: if `tank_mm` stays 0, swap `US_TRIG`/`US_ECHO` (or the module is single-pin: `ULTRASONIC_SINGLE_PIN 1`) |
+| Ultrasonic (trig/echo) | **P14.P15** (right side), MQ-135's cable | P14 / P15 | 19 / 23 | which wire is trig must be checked: if `tank_mm` stays 0, swap `US_TRIG`/`US_ECHO` (or the module is single-pin: `ULTRASONIC_SINGLE_PIN 1`) |
 | Servo MG90 | **P10 servo header** (3-pin row: yellow = signal, red = V, black = GND) | P10 | 26 | servo brown wire to black, orange to yellow |
 | Buzzer | on-board | — | 25 | |
 | 5x5 RGB matrix | on-board | — | 4 | top-left dot = ESP-NOW link, bottom rows = tank level |
@@ -83,7 +82,7 @@ Yolo:Bit rules:
 - If Windows shows no COM port for the Yolo:Bit, install the USB driver from OhStem's
   docs (docs.ohstem.vn -> Yolo:Bit -> driver).
 
-### MQ-135 note (check first on the desktop bench)
+### MQ-135 note (only if it is plugged in again)
 On the YoloUNO the MQ-135 output was only ~45-60 mV in room air and ~100 mV on breath
 (its heater probably gets 3.3 V from the port, not the 5 V it is specified for). The
 classic ESP32 ADC on the Yolo:Bit is poor below ~100-150 mV, so it may read ~0 there.

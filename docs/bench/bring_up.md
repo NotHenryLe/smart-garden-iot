@@ -51,6 +51,9 @@ blocks traffic between devices.
 If the upload cannot find the board, hold **BOOT**, press **RESET**, release
 **BOOT**, and upload again.
 
+Serial commands end with **Enter** (`help` lists them): `t` self-test, `s` I2C scan,
+`f` fan on/off, `F` fan port test, `l` grow light, `sim ...` simulation (below).
+
 ### Report
 
 1. Boot lines `I2C device at 0x..` (expected `0x38` and the LCD at `0x21` or `0x27`).
@@ -59,6 +62,10 @@ If the upload cannot find the board, hold **BOOT**, press **RESET**, release
    and **in a glass of water**; light raw value **covered** and **under a lamp**.
 3. Press keys **0, 1, 2, 3, OK** on the remote; copy each `IR protocol=... command=0x..` line.
 4. Type `t` (self-test): do the pump, fan, RGB module and on-board LED each run 2 s?
+   **Fan:** if it turns all the time, type `F`: it sets D5/D6 to LOW/LOW, HIGH/LOW,
+   LOW/HIGH, HIGH/HIGH for 4 s each. Report on which lines the fan turns (D6 is
+   now held LOW, which already fixes a two-wire module whose D6 floated HIGH;
+   if it turns only on D5=LOW, set `FAN_ACTIVE_LOW 1` in `fw_config.h`).
 5. Does the LCD show the rotating pages?
 6. `Wi-Fi connected, IP ...` line, and whether `MQTT connected` appears (needs Part 3).
 7. Flash size (close the monitor first; replace COM5 with your port):
@@ -69,26 +76,49 @@ If the upload cannot find the board, hold **BOOT**, press **RESET**, release
 
 8. A photo of the wired board for the report.
 
+### Simulated sensors
+
+Sensors with no suitable environment on the bench are simulated on Node A
+(`lib/garden_sim`). From boot: **soil** (no soil for the probe) and **air** (MQ-135
+unplugged), set by `SIM_DEFAULT_MASK` in `fw_config.h`. The simulated soil dries
+~1 %/min and gains ~1.5 % per second of pumping; a simulated tank loses ~1 % per
+second of pumping. Raw readings stay real in the log (`soil=..(raw ..)`); only the
+reported percentage is replaced.
+
+Commands (serial monitor, or the *Simulation* box on the Node A page `http://<node-a-ip>/`):
+
+| Command | Effect |
+|---|---|
+| `sim` | status, e.g. `sim [soil,air] soil=45 light=60 tank=80 flame=0 air=1.00` |
+| `sim soil 20` | simulate soil at 20 % (light/tank 0-100, `flame 0|1`, `air 0-10`) |
+| `sim tank on` / `sim tank real` | simulate keeping the current value / read the real sensor |
+| `sim tank refill` | simulated tank back to 100 % |
+| `sim all on` / `sim off` | everything simulated / everything real |
+
+Telemetry always carries `"sim"` with the simulated sensors (`""` = all real); the
+gateway page and CoreIOT show it, so the report and the demo video can say which
+values were simulated. A simulated tank still needs Node B alive: the pump
+interlock refuses with `node_b_stale` / `tank_unknown` without it.
+
 ## Part 2 — Node B (Yolo:Bit on the expansion board) on the bench (Task 9)
 
-> **Firmware status (01/12):** `node_b` still builds for the YoloUNO used as a
-> stopgap on the laptop bench. Port it back to the Yolo:Bit first (handoff doc,
-> section 6, step 2); the commands below assume that is done.
+`node_b` builds for the Yolo:Bit (classic ESP32); the YoloUNO stopgap of 01/12 is
+`node_b_uno`.
 
 Wiring on the expansion board (details and rules in `docs/hardware/wiring.md`):
 
 | Module | Port | GPIO |
 |---|---|---|
 | Flame sensor | **P0** | 32 |
-| MQ-135 air quality | **P1** | 33 |
+| MQ-135 air quality | unplugged (cable used for the ultrasonic; simulated on Node A) | — |
 | PIR | **P2** | 27 |
-| Ultrasonic (trigger/echo) | **P14.P15** | 19 / 23 |
+| Ultrasonic (trigger/echo) | **P14.P15**, with the MQ-135's cable | 19 / 23 |
 | Servo MG90 | **P10** servo header | 26 |
 | Buzzer, 5x5 matrix, button A | on-board | 25, 4, 35 |
 
 Keep **P3.P6** and **P16.P12** free (boot strapping pins). Mount the ultrasonic
-sensor above the water tank, pointing down. Hold button A at boot for the ESP-NOW
-loss test (Task 21).
+sensor above the water tank, pointing down. Press button A (at boot or later) or
+send `b` for the ESP-NOW loss test (Task 21).
 
 ```bash
 ~/.platformio/penv/Scripts/pio.exe run -e node_b -t upload --upload-port COMx -d firmware
@@ -101,14 +131,14 @@ loss test (Task 21).
 ### Report
 
 1. At boot the servo moves to 90° and the buzzer beeps once?
-2. Log line `B ... flame=0(raw ...) air=..mV base=..mV`: after ~30 s `base` is set.
-   Lighter flame 15-20 cm away: `B flame DETECTED`, buzzer + matrix alarm?
-   Breath / hand sanitizer near the MQ-135: how high does `air` go? (If it stays ~0,
-   see the MQ-135 note in wiring.md.)
+2. Log line `B ... flame=0(raw ...)`: the idle raw value, then a lighter flame
+   15-20 cm away: `B flame DETECTED`, buzzer + blinking top-left dot? (`air=0mV` is
+   expected: the MQ-135 is unplugged, `NODE_B_HAS_AIR_SENSOR 0`.)
 3. `B tank_mm=...` with the tank **empty** and **full** (if it stays 0: swap trig/echo,
    or the module is single-pin).
 4. Wave at the PIR: does `count=` go up?
 5. With Node A on Wi-Fi: `ESP-NOW linked to ...` and the top-left matrix dot turns green?
+   The bottom two matrix rows show the measured tank level.
    (Laptop bench 01/12 with two YoloUNOs: linked on channel 6, 0 frames lost.)
 
 ## Part 3 — PC side (Tasks 7, 14, 15)

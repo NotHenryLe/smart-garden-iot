@@ -349,6 +349,17 @@ Bench decisions by the student, 01/12 (laptop bring-up; details in
 - Network: a 2.4 GHz phone hotspot (campus HCMUT01 is WPA2-Enterprise on 5 GHz).
 - Firmware unit tests run in Docker on the laptop (`tools/test_native.ps1`).
 
+Bench decisions, 01/12 evening (student asked Claude to decide on the cable shortage):
+- Not enough cables for the ultrasonic: the MQ-135 is unplugged and its cable goes to the
+  ultrasonic, because the tank level (F03) drives the pump interlock and the *Tank low*
+  alarm, while the MQ-135 is an add-on that the Yolo:Bit ADC barely reads (~50 mV output).
+- Sensors without a suitable environment are **simulated on Node A** (`lib/garden_sim`):
+  soil, light, tank, flame and air, each switchable between real and simulated by serial
+  command or on the Node A page. The simulated garden reacts to the pump (soil wetter, tank
+  lower) and dries over time. Telemetry always names the simulated sensors in `sim`, so the
+  report and the demo can declare them. Default: soil + air.
+- Node B firmware targets the Yolo:Bit again (`node_b`); the YoloUNO build is `node_b_uno`.
+
 ## 14. Answered questions (29/11)
 1. CoreIOT account shows: editable Rule chains, OTA updates, Notification center, "Is gateway".
 2. No reference example for T15 was shown; a custom gateway is acceptable.
