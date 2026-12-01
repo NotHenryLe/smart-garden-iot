@@ -76,4 +76,41 @@ struct AutoDecision {
 // Rules Node A applies by itself when the gateway is unreachable in AUTO mode.
 AutoDecision local_auto(const Readings& r, const Thresholds& t, int local_hour);
 
+// Flame sensor (Node B): the raw ADC value idles high and drops when the
+// sensor sees a flame. Two thresholds keep a flickering flame from toggling
+// the state: it turns on below on_below and off only above off_above.
+class FlameDetector {
+public:
+    FlameDetector(uint16_t on_below, uint16_t off_above) : on_below_(on_below), off_above_(off_above) {}
+    bool update(uint16_t raw);  // returns active()
+    bool active() const { return active_; }
+
+private:
+    uint16_t on_below_;
+    uint16_t off_above_;
+    bool active_ = false;
+};
+
+// MQ-135 clean-air baseline (Node B). The first `warmup_samples` readings are
+// collected and their median becomes the baseline (one spike is ignored);
+// afterwards a lower reading lowers it, a higher one never raises it.
+class AirBaseline {
+public:
+    static constexpr uint8_t MAX_WARMUP = 32;
+    explicit AirBaseline(uint8_t warmup_samples);
+    void add(uint16_t mv);
+    bool ready() const { return ready_; }
+    uint16_t baseline_mv() const { return ready_ ? baseline_ : 0; }
+
+private:
+    uint8_t warmup_;
+    uint8_t count_ = 0;
+    uint16_t samples_[MAX_WARMUP] = {};
+    bool ready_ = false;
+    uint16_t baseline_ = 0;
+};
+
+// How many times worse the air is than the baseline; 0 when there is no baseline yet.
+float air_ratio(uint16_t mv, uint16_t baseline_mv);
+
 }  // namespace gl

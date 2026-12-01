@@ -27,6 +27,10 @@ double round1(double v) {
     return round(v * 10.0) / 10.0;
 }
 
+double round2(double v) {
+    return round(v * 100.0) / 100.0;
+}
+
 bool int_in_range(JsonVariantConst v, int32_t lo, int32_t hi, int32_t& out) {
     if (!v.is<long>()) return false;
     const long x = v.as<long>();
@@ -190,6 +194,10 @@ size_t build_node_b_telemetry(const NodeBState& b, uint64_t ts_ms, char* out, si
     doc["espnow_loss_pct"] = round1(b.loss_pct);
     doc["espnow_rx"] = b.rx;
     doc["espnow_lost"] = b.lost;
+    doc["flame"] = b.flame;
+    doc["flame_raw"] = b.flame_raw;
+    doc["air_mv"] = b.air_mv;
+    if (b.air_valid) doc["air_ratio"] = round2(b.air_ratio);
     return finish(doc, out, cap);
 }
 

@@ -1,6 +1,8 @@
-// ESP-NOW frame protocol between Node B (Yolo:Bit) and Node A (YoloUNO).
+// ESP-NOW frame protocol between Node B and Node A (both YoloUNO since 01/12).
 // Frame: magic(1) version(1) type(1) seq(2, LE) payload(n) crc16(2, LE).
 // Pure C++ (no Arduino), unit-tested in the native environment.
+// Version 2 added the flame sensor and MQ-135 fields to TelemetryPayload;
+// both nodes must run the same version (a mismatch decodes as BAD_VERSION).
 #pragma once
 
 #include <stddef.h>
@@ -9,7 +11,7 @@
 namespace gp {
 
 constexpr uint8_t MAGIC = 0x5A;
-constexpr uint8_t VERSION = 1;
+constexpr uint8_t VERSION = 2;
 constexpr size_t MAX_FRAME = 250;  // ESP-NOW payload limit
 constexpr size_t HEADER_LEN = 5;
 constexpr size_t CRC_LEN = 2;
@@ -39,6 +41,11 @@ struct TelemetryPayload {
     uint16_t motion_count;
     uint8_t shade_deg;
     uint32_t uptime_s;
+    // v2: safety sensors
+    uint16_t flame_raw;    // flame sensor ADC 0..4095; lower = more infrared
+    uint8_t flame;         // 1 = flame detected (Node B applies the hysteresis)
+    uint16_t air_mv;       // MQ-135 output in millivolts
+    uint16_t air_base_mv;  // clean-air baseline; 0 while still being learned
 };
 struct CommandPayload {
     uint16_t cmd_id;
@@ -52,7 +59,7 @@ struct AckPayload {
 #pragma pack(pop)
 
 static_assert(sizeof(HelloPayload) == 2, "HelloPayload size");
-static_assert(sizeof(TelemetryPayload) == 11, "TelemetryPayload size");
+static_assert(sizeof(TelemetryPayload) == 18, "TelemetryPayload size");
 static_assert(sizeof(CommandPayload) == 5, "CommandPayload size");
 static_assert(sizeof(AckPayload) == 3, "AckPayload size");
 

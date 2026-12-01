@@ -62,6 +62,11 @@ struct NodeBState {
     float loss_pct;
     uint32_t rx;
     uint32_t lost;
+    bool flame;          // flame detected
+    uint16_t flame_raw;  // flame sensor ADC, lower = more infrared
+    uint16_t air_mv;     // MQ-135 output
+    float air_ratio;     // air_mv / clean-air baseline
+    bool air_valid;      // false while the baseline is still being learned
 };
 
 // Builders return the JSON length, or 0 if `cap` is too small.

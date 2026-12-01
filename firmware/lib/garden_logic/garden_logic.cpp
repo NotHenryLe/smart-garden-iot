@@ -100,4 +100,36 @@ AutoDecision local_auto(const Readings& r, const Thresholds& t, int local_hour) 
     return d;
 }
 
+bool FlameDetector::update(uint16_t raw) {
+    if (!active_ && raw < on_below_) active_ = true;
+    else if (active_ && raw > off_above_) active_ = false;
+    return active_;
+}
+
+AirBaseline::AirBaseline(uint8_t warmup_samples)
+    : warmup_(warmup_samples == 0 ? 1 : (warmup_samples > MAX_WARMUP ? MAX_WARMUP : warmup_samples)) {}
+
+void AirBaseline::add(uint16_t mv) {
+    if (ready_) {
+        if (mv < baseline_) baseline_ = mv;
+        return;
+    }
+    samples_[count_++] = mv;
+    if (count_ < warmup_) return;
+    // Median of the warm-up samples (insertion sort: at most 32 values).
+    for (uint8_t i = 1; i < count_; i++) {
+        const uint16_t v = samples_[i];
+        uint8_t j = i;
+        for (; j > 0 && samples_[j - 1] > v; j--) samples_[j] = samples_[j - 1];
+        samples_[j] = v;
+    }
+    baseline_ = samples_[count_ / 2];
+    ready_ = true;
+}
+
+float air_ratio(uint16_t mv, uint16_t baseline_mv) {
+    if (baseline_mv == 0) return 0.0f;
+    return static_cast<float>(mv) / static_cast<float>(baseline_mv);
+}
+
 }  // namespace gl

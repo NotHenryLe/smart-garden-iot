@@ -8,8 +8,14 @@
 void setUp() {}
 void tearDown() {}
 
+static gp::TelemetryPayload sample_telemetry() {
+    // tank_mm, tank_valid, motion, motion_count, shade_deg, uptime_s,
+    // flame_raw, flame, air_mv, air_base_mv
+    return gp::TelemetryPayload{842, 1, 1, 7, 90, 3600, 1234, 1, 96, 45};
+}
+
 static size_t make_telemetry(uint8_t* buf, uint16_t seq = 513) {
-    gp::TelemetryPayload p{842, 1, 1, 7, 90, 3600};
+    gp::TelemetryPayload p = sample_telemetry();
     return gp::encode(gp::MsgType::TELEMETRY, seq, &p, sizeof p, buf, gp::MAX_FRAME);
 }
 
@@ -18,7 +24,7 @@ void test_crc_known_vector() {
 }
 
 void test_roundtrip_telemetry() {
-    gp::TelemetryPayload p{842, 1, 1, 7, 90, 3600};
+    gp::TelemetryPayload p = sample_telemetry();
     uint8_t buf[gp::MAX_FRAME];
     gp::Frame f;
     size_t n = gp::encode(gp::MsgType::TELEMETRY, 513, &p, sizeof p, buf, sizeof buf);
@@ -32,6 +38,32 @@ void test_roundtrip_telemetry() {
     TEST_ASSERT_EQUAL(842, out.tank_mm);
     TEST_ASSERT_EQUAL(7, out.motion_count);
     TEST_ASSERT_EQUAL(3600, out.uptime_s);
+}
+
+// v2 (01/12): Node B on a YoloUNO also reports the flame sensor and the MQ-135.
+void test_telemetry_v2_carries_safety_sensors() {
+    TEST_ASSERT_EQUAL(2, gp::VERSION);
+    TEST_ASSERT_EQUAL(18, sizeof(gp::TelemetryPayload));
+    gp::TelemetryPayload p = sample_telemetry();
+    uint8_t buf[gp::MAX_FRAME];
+    gp::Frame f;
+    size_t n = gp::encode(gp::MsgType::TELEMETRY, 1, &p, sizeof p, buf, sizeof buf);
+    ASSERT_DECODE(gp::DecodeError::OK, gp::decode(buf, n, f));
+    gp::TelemetryPayload out;
+    memcpy(&out, f.payload, sizeof out);
+    TEST_ASSERT_EQUAL(1234, out.flame_raw);
+    TEST_ASSERT_EQUAL(1, out.flame);
+    TEST_ASSERT_EQUAL(96, out.air_mv);
+    TEST_ASSERT_EQUAL(45, out.air_base_mv);
+}
+
+// A node still running v1 firmware must be rejected, not misread.
+void test_v1_frame_rejected() {
+    uint8_t buf[gp::MAX_FRAME];
+    gp::Frame f;
+    size_t n = make_telemetry(buf);
+    buf[1] = 1;
+    ASSERT_DECODE(gp::DecodeError::BAD_VERSION, gp::decode(buf, n, f));
 }
 
 void test_roundtrip_command() {
@@ -61,7 +93,7 @@ void test_wrong_magic_and_version() {
     buf[0] = 0x00;
     ASSERT_DECODE(gp::DecodeError::BAD_MAGIC, gp::decode(buf, n, f));
     n = make_telemetry(buf);
-    buf[1] = 2;
+    buf[1] = gp::VERSION + 1;
     ASSERT_DECODE(gp::DecodeError::BAD_VERSION, gp::decode(buf, n, f));
 }
 
@@ -146,6 +178,8 @@ int main() {
     UNITY_BEGIN();
     RUN_TEST(test_crc_known_vector);
     RUN_TEST(test_roundtrip_telemetry);
+    RUN_TEST(test_telemetry_v2_carries_safety_sensors);
+    RUN_TEST(test_v1_frame_rejected);
     RUN_TEST(test_roundtrip_command);
     RUN_TEST(test_flipped_bit_is_bad_crc);
     RUN_TEST(test_wrong_magic_and_version);

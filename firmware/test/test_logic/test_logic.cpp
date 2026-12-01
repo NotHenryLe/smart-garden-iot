@@ -144,6 +144,43 @@ void test_local_auto_rules() {
     TEST_ASSERT_FALSE(gl::local_auto(r, t, 18).grow_light);
 }
 
+// Flame sensor: raw ADC idles at 4095 and drops when it sees a flame.
+void test_flame_detector_with_hysteresis() {
+    gl::FlameDetector d(2000, 3000);  // on below 2000, off above 3000
+    TEST_ASSERT_FALSE(d.update(4095));
+    TEST_ASSERT_FALSE(d.update(2500));  // in the band: stays off
+    TEST_ASSERT_TRUE(d.update(1500));
+    TEST_ASSERT_TRUE(d.update(2500));   // in the band: stays on, no flicker
+    TEST_ASSERT_TRUE(d.active());
+    TEST_ASSERT_FALSE(d.update(3500));
+    TEST_ASSERT_FALSE(d.active());
+}
+
+// MQ-135: the clean-air level is learned from the first samples (median),
+// then may only go down; the ratio to it says how much worse the air is.
+void test_air_baseline_learns_then_tracks_down() {
+    gl::AirBaseline b(5);
+    const uint16_t warmup[] = {60, 45, 50, 300, 47};  // one spike while warming up
+    for (int i = 0; i < 4; i++) {
+        b.add(warmup[i]);
+        TEST_ASSERT_FALSE(b.ready());
+        TEST_ASSERT_EQUAL(0, b.baseline_mv());
+    }
+    b.add(warmup[4]);
+    TEST_ASSERT_TRUE(b.ready());
+    TEST_ASSERT_EQUAL(50, b.baseline_mv());  // median ignores the spike
+    b.add(120);                              // bad air does not raise it
+    TEST_ASSERT_EQUAL(50, b.baseline_mv());
+    b.add(40);                               // cleaner air lowers it
+    TEST_ASSERT_EQUAL(40, b.baseline_mv());
+}
+
+void test_air_ratio() {
+    TEST_ASSERT_FLOAT_WITHIN(0.001, 2.0, gl::air_ratio(100, 50));
+    TEST_ASSERT_FLOAT_WITHIN(0.001, 1.0, gl::air_ratio(50, 50));
+    TEST_ASSERT_FLOAT_WITHIN(0.001, 0.0, gl::air_ratio(100, 0));  // no baseline yet
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_soil_percent_maps_and_clamps);
@@ -161,5 +198,8 @@ int main() {
     RUN_TEST(test_ready_matches_request_rules);
     RUN_TEST(test_set_thresholds_changes_rules);
     RUN_TEST(test_local_auto_rules);
+    RUN_TEST(test_flame_detector_with_hysteresis);
+    RUN_TEST(test_air_baseline_learns_then_tracks_down);
+    RUN_TEST(test_air_ratio);
     return UNITY_END();
 }

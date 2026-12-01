@@ -36,7 +36,7 @@ button.p{background:var(--accent);border-color:var(--accent);color:#fff}#msg{min
 </main>
 <script>
 const A=[["temperature","Temperature"," &deg;C"],["humidity","Humidity"," %"],["soil","Soil moisture"," %"],["light","Light"," %"],["tank_pct","Tank"," %"],["pump","Pump",""],["fan","Fan"," %"],["grow_light","Grow light",""],["mode","Mode",""],["last_deny","Last refusal",""],["sensor_error","Sensor error",""],["rssi","Wi-Fi"," dBm"]];
-const B=[["tank_pct","Tank level"," %"],["tank_cm","Water distance"," cm"],["motion","Motion",""],["motion_count","Motion events",""],["shade","Shade"," &deg;"],["espnow_loss_pct","ESP-NOW loss"," %"]];
+const B=[["tank_pct","Tank level"," %"],["tank_cm","Water distance"," cm"],["motion","Motion",""],["motion_count","Motion events",""],["shade","Shade"," &deg;"],["espnow_loss_pct","ESP-NOW loss"," %"],["flame","Flame",""],["air_ratio","Air vs clean"," x"],["air_mv","MQ-135"," mV"]];
 function fmt(v){return v===true?"ON":v===false?"OFF":v}
 function fill(id,f,d){const e=document.getElementById(id);if(!d){e.innerHTML="<dt>No data</dt><dd></dd>";return}
 e.innerHTML=f.filter(x=>d[x[0]]!==undefined).map(x=>"<dt>"+x[1]+"</dt><dd>"+fmt(d[x[0]])+x[2]+"</dd>").join("")}

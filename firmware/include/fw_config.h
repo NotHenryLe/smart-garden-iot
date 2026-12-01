@@ -35,6 +35,18 @@ constexpr uint16_t TANK_FULL_MM = 30;
 // Light sensor: true if the raw value goes down when it gets brighter.
 constexpr bool LIGHT_INVERTED = false;
 
+// Flame sensor (Node B, raw ADC 0..4095): idles at 4095 on the bench (01/12).
+// Flame when the value drops below ON, cleared again above OFF (hysteresis).
+constexpr uint16_t FLAME_ON_BELOW = 2000;
+constexpr uint16_t FLAME_OFF_ABOVE = 3000;
+constexpr uint32_t FLAME_SAMPLE_MS = 100;
+
+// MQ-135 (Node B): read in millivolts once per second; the clean-air baseline
+// is the median of the first AIR_WARMUP_SAMPLES readings. Bench 01/12: ~45 mV
+// in room air, ~100 mV on breath / hand sanitizer.
+constexpr uint32_t AIR_SAMPLE_MS = 1000;
+constexpr uint8_t AIR_WARMUP_SAMPLES = 30;
+
 // IR remote (NEC) command codes; defaults of the common 17/21-key mini remote,
 // confirmed on the bench from the "IR protocol=... command=0x.." log lines.
 constexpr uint16_t IR_KEY_0 = 0x19;

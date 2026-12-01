@@ -84,9 +84,16 @@ void on_data(const gp::Frame& f, uint32_t now_ms, bool motion_event) {
     g.b.loss_pct = tracker.loss_pct();
     g.b.rx = tracker.received();
     g.b.lost = tracker.lost();
+    const bool flame_was = g.b.flame;
+    g.b.flame = p.flame != 0;
+    g.b.flame_raw = p.flame_raw;
+    g.b.air_mv = p.air_mv;
+    g.b.air_valid = p.air_base_mv > 0;
+    g.b.air_ratio = gl::air_ratio(p.air_mv, p.air_base_mv);
     g.nodeb_last_ms = now_ms;
     g.nodeb_seen = true;
     if (motion_event) net_publish("garden/node-b/event", "{\"type\":\"motion\"}");
+    if (g.b.flame && !flame_was) net_publish("garden/node-b/event", "{\"type\":\"flame\"}");
     publish_node_b();
 }
 

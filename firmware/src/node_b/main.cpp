@@ -1,4 +1,5 @@
-// Node B — tank & security node (Yolo:Bit, ESP32). Talks only ESP-NOW, to Node A.
+// Node B — tank & safety node (YoloUNO, ESP32-S3; a Yolo:Bit until 01/12).
+// Talks only ESP-NOW, to Node A.
 #include <Arduino.h>
 
 #include "espnow_link.h"
@@ -7,19 +8,21 @@
 #include "garden_logic.h"
 #include "motion.h"
 #include "pins_node_b.h"
+#include "safety.h"
 #include "shade.h"
 #include "tank.h"
 
 namespace {
 
-constexpr uint32_t MATRIX_MS = 1000;
+constexpr uint32_t STATUS_MS = 250;  // fast enough for the alarm blink
 constexpr uint32_t LOG_MS = 2000;
 constexpr uint32_t BURST_PERIOD_MS = 50;  // 20 Hz
 constexpr uint16_t BURST_FRAMES = 1000;
+constexpr uint16_t FLAME_BUZZ_MS = 1500;
 
 uint16_t tank_mm = 0;
 uint32_t last_tank_ms = 0;
-uint32_t last_matrix_ms = 0;
+uint32_t last_status_ms = 0;
 uint32_t last_log_ms = 0;
 bool burst = false;
 uint16_t burst_sent = 0;
@@ -33,6 +36,10 @@ gp::TelemetryPayload snapshot() {
     p.motion_count = motion_count();
     p.shade_deg = shade_angle();
     p.uptime_s = millis() / 1000;
+    p.flame_raw = flame_raw();
+    p.flame = flame_active();
+    p.air_mv = air_mv();
+    p.air_base_mv = air_base_mv();
     return p;
 }
 
@@ -52,28 +59,46 @@ int16_t tank_pct() {
     return gl::tank_percent(tank_mm, cfg::TANK_EMPTY_MM, cfg::TANK_FULL_MM);
 }
 
+// Holding BOOT at reset enters the ROM bootloader on the ESP32-S3, so the
+// ESP-NOW loss test (Task 21) starts on a BOOT press after boot, or on 'b'.
+void check_burst_trigger() {
+    const bool pressed = digitalRead(pins::BUTTON) == LOW;
+    const bool key = Serial.available() > 0 && Serial.read() == 'b';
+    if (!burst && (pressed || key)) {
+        burst = true;
+        burst_sent = 0;
+        Serial.printf("burst mode: %u frames at 20 Hz once linked\n", BURST_FRAMES);
+    }
+}
+
 }  // namespace
 
 void setup() {
     Serial.begin(115200);
-    Serial.printf("\nnode-b fw %s\n", FW_VERSION);
-    pinMode(pins::BUTTON_A, INPUT);
-    burst = digitalRead(pins::BUTTON_A) == LOW;  // hold A at boot for the loss test
+    Serial.printf("\nnode-b fw %s (ESP-NOW v%u)\n", FW_VERSION, gp::VERSION);
+    pinMode(pins::BUTTON, INPUT_PULLUP);
     tank_begin();
     motion_begin();
     feedback_begin();
     shade_begin();
+    safety_begin();
     buzz(100);
     link_begin();
     set_command_handler(on_command);
     tank_mm = tank_read_mm();
-    if (burst) Serial.printf("burst mode: %u frames at 20 Hz once linked\n", BURST_FRAMES);
 }
 
 void loop() {
     const uint32_t now = millis();
     link_poll(now);
     feedback_poll(now);
+    check_burst_trigger();
+    if (safety_poll(now)) {
+        // Local reaction first (works without the network), then report at once.
+        if (flame_active()) buzz(FLAME_BUZZ_MS);
+        Serial.printf("B flame %s (raw %u)\n", flame_active() ? "DETECTED" : "cleared", flame_raw());
+        link_send_telemetry(snapshot());
+    }
     if (motion_poll(now)) link_send_motion(snapshot());
     if (burst && link_up()) {
         if (now - last_burst_ms >= BURST_PERIOD_MS) {
@@ -89,13 +114,15 @@ void loop() {
         tank_mm = tank_read_mm();
         link_send_telemetry(snapshot());
     }
-    if (now - last_matrix_ms >= MATRIX_MS) {
-        last_matrix_ms = now;
-        matrix_show(link_up(), tank_pct());
+    if (now - last_status_ms >= STATUS_MS) {
+        last_status_ms = now;
+        status_show(link_up(), flame_active(), now);
     }
     if (now - last_log_ms >= LOG_MS) {
         last_log_ms = now;
-        Serial.printf("B tank_mm=%u tank=%d%% motion=%d count=%u shade=%u linked=%d ch=%u\n", tank_mm, tank_pct(),
-                      motion_active(), motion_count(), shade_angle(), link_up(), link_channel());
+        Serial.printf("B tank_mm=%u tank=%d%% motion=%d count=%u shade=%u flame=%d(raw %u) air=%umV base=%umV "
+                      "linked=%d ch=%u\n",
+                      tank_mm, tank_pct(), motion_active(), motion_count(), shade_angle(), flame_active(), flame_raw(),
+                      air_mv(), air_base_mv(), link_up(), link_channel());
     }
 }

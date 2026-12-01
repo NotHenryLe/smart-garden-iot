@@ -43,6 +43,11 @@ static gm::NodeBState sample_b() {
     b.loss_pct = 0.44f;
     b.rx = 900;
     b.lost = 4;
+    b.flame = false;
+    b.flame_raw = 4095;
+    b.air_mv = 96;
+    b.air_ratio = 2.133f;
+    b.air_valid = true;
     return b;
 }
 
@@ -189,6 +194,32 @@ void test_node_b_invalid_tank() {
     TEST_ASSERT_EQUAL_STRING("ultrasonic", doc["sensor_error"].as<const char*>());
 }
 
+void test_node_b_safety_keys() {
+    gm::NodeBState b = sample_b();
+    b.flame = true;
+    b.flame_raw = 812;
+    char buf[512];
+    gm::build_node_b_telemetry(b, 1, buf, sizeof buf);
+    JsonDocument doc;
+    TEST_ASSERT_FALSE(deserializeJson(doc, buf));
+    TEST_ASSERT_TRUE(doc["flame"].as<bool>());
+    TEST_ASSERT_EQUAL(812, doc["flame_raw"].as<int>());
+    TEST_ASSERT_EQUAL(96, doc["air_mv"].as<int>());
+    TEST_ASSERT_FLOAT_WITHIN(0.0001, 2.13, doc["air_ratio"].as<double>());
+}
+
+// While the MQ-135 baseline is still being learned there is no ratio to report.
+void test_node_b_air_ratio_omitted_while_learning() {
+    gm::NodeBState b = sample_b();
+    b.air_valid = false;
+    char buf[512];
+    gm::build_node_b_telemetry(b, 1, buf, sizeof buf);
+    JsonDocument doc;
+    deserializeJson(doc, buf);
+    TEST_ASSERT_EQUAL(96, doc["air_mv"].as<int>());
+    TEST_ASSERT_FALSE(doc["air_ratio"].is<double>());
+}
+
 void test_builders_report_small_buffer() {
     char buf[16];
     TEST_ASSERT_EQUAL(0, gm::build_node_a_telemetry(sample_a(), 1, buf, sizeof buf));
@@ -234,6 +265,8 @@ int main() {
     RUN_TEST(test_invalid_climate_omits_keys);
     RUN_TEST(test_node_b_telemetry_keys);
     RUN_TEST(test_node_b_invalid_tank);
+    RUN_TEST(test_node_b_safety_keys);
+    RUN_TEST(test_node_b_air_ratio_omitted_while_learning);
     RUN_TEST(test_builders_report_small_buffer);
     RUN_TEST(test_cmd_response_error);
     RUN_TEST(test_apply_config_partial);
