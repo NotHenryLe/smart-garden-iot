@@ -1,4 +1,4 @@
-// Safety sensors on Node B: flame sensor (A0) and MQ-135 air-quality sensor (A2).
+// Safety sensors on Node B: flame sensor and MQ-135 air-quality sensor (pins_node_b.h).
 #pragma once
 
 #include <stdint.h>

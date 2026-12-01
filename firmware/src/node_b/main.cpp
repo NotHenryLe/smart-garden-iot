@@ -1,5 +1,5 @@
-// Node B — tank & safety node (YoloUNO, ESP32-S3; a Yolo:Bit until 01/12).
-// Talks only ESP-NOW, to Node A.
+// Node B — tank & safety node: Yolo:Bit (classic ESP32) on the expansion board,
+// or a YoloUNO with -DNODE_B_UNO (bench stopgap of 01/12). Talks only ESP-NOW, to Node A.
 #include <Arduino.h>
 
 #include "espnow_link.h"
@@ -59,8 +59,8 @@ int16_t tank_pct() {
     return gl::tank_percent(tank_mm, cfg::TANK_EMPTY_MM, cfg::TANK_FULL_MM);
 }
 
-// Holding BOOT at reset enters the ROM bootloader on the ESP32-S3, so the
-// ESP-NOW loss test (Task 21) starts on a BOOT press after boot, or on 'b'.
+// ESP-NOW loss test (Task 21): press the button (Yolo:Bit: A, held at boot or later;
+// YoloUNO: BOOT after boot, since holding it at reset enters the bootloader) or send 'b'.
 void check_burst_trigger() {
     const bool pressed = digitalRead(pins::BUTTON) == LOW;
     const bool key = Serial.available() > 0 && Serial.read() == 'b';
@@ -76,7 +76,7 @@ void check_burst_trigger() {
 void setup() {
     Serial.begin(115200);
     Serial.printf("\nnode-b fw %s (ESP-NOW v%u)\n", FW_VERSION, gp::VERSION);
-    pinMode(pins::BUTTON, INPUT_PULLUP);
+    pinMode(pins::BUTTON, pins::BUTTON_PULLUP ? INPUT_PULLUP : INPUT);
     tank_begin();
     motion_begin();
     feedback_begin();
@@ -116,7 +116,7 @@ void loop() {
     }
     if (now - last_status_ms >= STATUS_MS) {
         last_status_ms = now;
-        status_show(link_up(), flame_active(), now);
+        status_show(link_up(), flame_active(), tank_pct(), now);
     }
     if (now - last_log_ms >= LOG_MS) {
         last_log_ms = now;
