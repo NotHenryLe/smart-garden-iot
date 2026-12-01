@@ -5,7 +5,7 @@ log excerpts and the demo-video timestamp as each element is finished.
 
 | Code | Element | Status | Evidence | Video |
 |---|---|---|---|---|
-| T06 | ESP-NOW | bench OK 01/12 between two YoloUNOs (pairing, telemetry, commands + ACK); re-capture with the final Yolo:Bit Node B; loss test (Task 21) pending | `bench_2026-12-01_t06_espnow.log` | |
+| T06 | ESP-NOW | bench OK 01/12 between two YoloUNOs; 02/12 on the final hardware (YoloUNO Node A + ESP32-S3 Yolo:Bit Node B): linked on channel 1, Node B telemetry reaches Node A; loss test (Task 21) pending | `bench_2026-12-01_t06_espnow.log`, `bench_2026-12-01_desktop_node_b.log`, `bench_2026-12-01_desktop_node_a.log` | |
 | T07 | On-device web server | pending | | |
 | T08 | PC gateway | pending | | |
 | T10 | Gateway local UI | pending | | |
@@ -30,3 +30,6 @@ Rows dated 01/12 come from the laptop bench with three borrowed YoloUNO boards
 | 01/12 | Node A on board 1: DHT20 28.0 °C / 58 %, Wi-Fi on the phone hotspot, MQTT status + telemetry received by Mosquitto (Task 7 path) | `bench_2026-12-01_node_a_dht20_mqtt.log` |
 | 01/12 | Node B moved to a YoloUNO (board 2) with flame + MQ-135; ESP-NOW v2 link to Node A, `flame` / `air_mv` / `air_ratio` reach MQTT (MQ-135 baseline 58 mV, ratio 1.05 in room air) | `bench_2026-12-01_t06_espnow.log` |
 | 01/12 | Flame sensor (board 2, A0) idles at 4095; MQ-135 (board 3, A1) idles ~53 raw and rises to 121 on breath / sanitizer (weak, needs mV reading + baseline ratio). Flame response itself still to be logged | `bench_2026-12-01_flame_mq135.log` |
+| 02/12 | Desktop bench, Node A (YoloUNO, COM7): I2C LCD 0x21 + DHT20 0x38 (31.2 °C / 61 %); light raw 0-180 covered, 4095 under a torch, ~2250 in the room (not inverted); self-test: pump (USB switch ch 1, active high), fan (active high, still at boot), RGB module, status LED; LCD pages readable; IR remote 0x16/0x0C/0x18/0x5E/gear 0x15; `sim [soil,air]` | `bench_2026-12-01_desktop_node_a.log` |
+| 02/12 | The kit's Yolo:Bit is the ESP32-S3 revision (factory MicroPython: "Yolo:Bit with ESP32S3", 16 MB flash, 8 MB PSRAM); GPIO map read from its `pins` module; flashed after a USB soft-disconnect + `machine.bootloader()` (no working reset button) | `bench_2026-12-01_desktop_node_b.log`, `docs/hardware/wiring.md` |
+| 02/12 | Node B (Yolo:Bit S3, COM5): ESP-NOW linked to Node A (ch 1), flame DETECTED at raw 162 with a lighter then cleared at 4095, PIR count rising on hand waves, ultrasonic 182-208 mm at ~15-20 cm and 25-38 mm at ~3 cm; buzzer capped at 200 ms, no boot beep | `bench_2026-12-01_desktop_node_b.log` |
