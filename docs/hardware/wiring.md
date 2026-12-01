@@ -11,7 +11,7 @@ https://github.com/AITT-VN/ohstem_arduino_board) and are what the firmware uses.
 
 ```mermaid
 graph LR
-  subgraph NB["Node B - Yolo:Bit + expansion board (ESP32)"]
+  subgraph NB["Node B - Yolo:Bit + expansion board (ESP32-S3)"]
     FL[Flame sensor] -->|P0| B((Yolo:Bit))
     PIR[PIR] -->|P2| B
     US[Ultrasonic] -->|P14.P15| B
@@ -57,30 +57,41 @@ YoloUNO port rules, confirmed on the bench 01/12 with the `probe` firmware:
   has pull-ups on SDA/SCL that distort the reading).
 - Holding BOOT while pressing RESET enters the bootloader (use it if an upload fails).
 
-## Node B — Yolo:Bit on the AIoT expansion board (classic ESP32)
+## Node B — Yolo:Bit on the AIoT expansion board (ESP32-S3)
+
+The kit's Yolo:Bit is the **ESP32-S3** revision (factory MicroPython 1.23 reports
+"Yolo:Bit with ESP32S3", 16 MB flash, native USB). GPIOs below were read from its own
+`pins` module on 01/12. Older Yolo:Bits use a classic ESP32 with other GPIOs: build
+`node_b_esp32` for those (pins in `firmware/include/pins_node_b.h`).
 
 | Module | Expansion-board port | Signal pin used | GPIO | Notes |
 |---|---|---|---|---|
-| Flame sensor | **P0** (left side) | P0 | 32 | ADC1; idles high (raw 4095), drops on flame |
-| MQ-135 air quality | *unplugged* (was P1) | P1 | 33 | removed 01/12: its cable now connects the ultrasonic; air quality is simulated on Node A (`NODE_B_HAS_AIR_SENSOR 0`) |
-| PIR motion | **P2** (left side) | P2 | 27 | digital |
-| Ultrasonic (trig/echo) | **P14.P15** (right side), MQ-135's cable | P14 / P15 | 19 / 23 | which wire is trig must be checked: if `tank_mm` stays 0, swap `US_TRIG`/`US_ECHO` (or the module is single-pin: `ULTRASONIC_SINGLE_PIN 1`) |
-| Servo MG90 | **P10 servo header** (3-pin row: yellow = signal, red = V, black = GND) | P10 | 26 | servo brown wire to black, orange to yellow |
-| Buzzer | on-board | — | 25 | |
-| 5x5 RGB matrix | on-board | — | 4 | top-left dot = ESP-NOW link, bottom rows = tank level |
-| Button A | on-board | — | 35 | hold at boot = ESP-NOW burst/loss test (Task 21) |
-| (free) | P10.P13, I2C (P19.P20) x2 | — | 26,18 / 22,21 | spare |
-| (avoid) | P3.P6, P16.P12 | — | 13,12 / 5,2 | GPIO 12, 5 and 2 are boot strapping pins |
+| Flame sensor | **P0** (left side) | P0 | 1 | ADC1; idles high (raw 4095), drops on flame |
+| MQ-135 air quality | *unplugged* (was P1) | P1 | 2 | removed 01/12: its cable now connects the ultrasonic; air quality is simulated on Node A (`NODE_B_HAS_AIR_SENSOR 0`) |
+| PIR motion | **P2** (left side) | P2 | 4 | digital |
+| Ultrasonic (trig/echo) | **P14.P15** (right side), MQ-135's cable | P14 / P15 | 21 / 10 | which wire is trig must be checked: if `tank_mm` stays 0, swap `US_TRIG`/`US_ECHO` (or the module is single-pin: `ULTRASONIC_SINGLE_PIN 1`) |
+| Servo MG90 | **P10 servo header** (3-pin row: yellow = signal, red = V, black = GND) | P10 | 16 | servo brown wire to black, orange to yellow |
+| Buzzer | on-board | — | 48 | |
+| 5x5 RGB matrix | on-board | — | 45 | top-left dot = ESP-NOW link, bottom rows = tank level |
+| Button A | on-board | — | 47 | hold at boot = ESP-NOW burst/loss test (Task 21) |
+| (free) | I2C (P19.P20) | — | 12 / 11 | spare (ADC2 pins: digital only) |
+| (avoid) | P13 | — | 3 | GPIO 3 is a boot strapping pin; button B is GPIO 0 (BOOT) |
+
+Full map of the ESP32-S3 Yolo:Bit (from its `pins` module): P0 1, P1 2, P2 4, P3 5,
+P4 6, P5 7, P6 8, P7 9, P8 43, P9 44, P10 16, P11 17, P12 18, P13 3, P14 21, P15 10,
+P16 15, P19 12 (SCL), P20 11 (SDA); light sensor 13, temperature 14, button A 47,
+button B 0, speaker 48, RGB matrix 45.
 
 Yolo:Bit rules:
-- With ESP-NOW (Wi-Fi radio) running, only ADC1 (GPIO 32-39) can read analog. On the
-  edge connector that is **P0 (32), P1 (33) and P2 (analog through GPIO 39)** — so the
-  two analog modules take P0 and P1, and the ultrasonic moves from P0/P1 (original
-  plan) to the digital port P14.P15.
-- GPIO 12 (P6), 2 (P12) and 5 (P16) are strapping pins: a module that pulls them high
-  at power-up can stop the ESP32 from booting. Do not use P3.P6 or P16.P12 for inputs.
-- If Windows shows no COM port for the Yolo:Bit, install the USB driver from OhStem's
-  docs (docs.ohstem.vn -> Yolo:Bit -> driver).
+- With ESP-NOW (Wi-Fi radio) running, only ADC1 (GPIO 1-10 on the ESP32-S3) can read
+  analog: P0, P1, P2 and P3-P7, P13, P15. The flame sensor stays on P0 and the
+  ultrasonic uses the digital port P14.P15.
+- GPIO 0 (button B) and GPIO 3 (P13) are strapping pins: holding B at power-up enters
+  the bootloader; do not use P13 for an input that may be pulled at boot.
+- The board uses the ESP32-S3's own USB: it shows up as "USB Serial Device" (VID 303A),
+  no extra driver. Under the factory MicroPython it is an "Espressif CDC Device" that
+  esptool cannot reset; enter the bootloader with `machine.bootloader()` in the REPL,
+  or hold B while plugging the USB cable in.
 
 ### MQ-135 note (only if it is plugged in again)
 On the YoloUNO the MQ-135 output was only ~45-60 mV in room air and ~100 mV on breath

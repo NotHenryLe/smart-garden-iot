@@ -102,19 +102,21 @@ interlock refuses with `node_b_stale` / `tank_unknown` without it.
 
 ## Part 2 — Node B (Yolo:Bit on the expansion board) on the bench (Task 9)
 
-`node_b` builds for the Yolo:Bit (classic ESP32); the YoloUNO stopgap of 01/12 is
-`node_b_uno`.
+`node_b` builds for the kit's Yolo:Bit, which is the **ESP32-S3** revision
+(`node_b_esp32` is for older classic-ESP32 Yolo:Bits; the YoloUNO stopgap of 01/12 is
+`node_b_uno`). The first upload replaces OhStem's factory MicroPython; restore it later
+with the OhStem App's firmware update if you want to use block coding again.
 
 Wiring on the expansion board (details and rules in `docs/hardware/wiring.md`):
 
 | Module | Port | GPIO |
 |---|---|---|
-| Flame sensor | **P0** | 32 |
+| Flame sensor | **P0** | 1 |
 | MQ-135 air quality | unplugged (cable used for the ultrasonic; simulated on Node A) | — |
-| PIR | **P2** | 27 |
-| Ultrasonic (trigger/echo) | **P14.P15**, with the MQ-135's cable | 19 / 23 |
-| Servo MG90 | **P10** servo header | 26 |
-| Buzzer, 5x5 matrix, button A | on-board | 25, 4, 35 |
+| PIR | **P2** | 4 |
+| Ultrasonic (trigger/echo) | **P14.P15**, with the MQ-135's cable | 21 / 10 |
+| Servo MG90 | **P10** servo header | 16 |
+| Buzzer, 5x5 matrix, button A | on-board | 48, 45, 47 |
 
 Keep **P3.P6** and **P16.P12** free (boot strapping pins). Mount the ultrasonic
 sensor above the water tank, pointing down. Press button A (at boot or later) or
