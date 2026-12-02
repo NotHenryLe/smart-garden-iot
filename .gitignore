@@ -23,3 +23,7 @@ IoTReport_Template.docx
 # Local agent workspace
 .superpowers/
 *.egg-info/
+
+# Local material kept out of the repository (plans, bench logs, report sources)
+_local/
+report/

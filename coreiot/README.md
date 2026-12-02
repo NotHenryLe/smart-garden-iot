@@ -16,7 +16,8 @@ self-hosted ThingsBoard (N07, `infra/docker-compose.yml`) end up identical.
 
 ## Run it
 
-1. Create `coreiot/.env` (git-ignored) with your **CoreIOT login** (not a device token):
+1. Copy `coreiot/.env.example` to `coreiot/.env` (git-ignored) and fill in your **CoreIOT
+   login** (not a device token):
 
    ```
    TB_URL=https://app.coreiot.io
@@ -35,12 +36,8 @@ self-hosted ThingsBoard (N07, `infra/docker-compose.yml`) end up identical.
    (test tenant `tenant@thingsboard.org` / `tenant`) and `--target local`.
 
    CoreIOT accounts with **two-factor authentication** (e-mail code): run `provision.py`
-   (and `diagnose.py`) in a terminal; it asks for the code CoreIOT e-mails you. Environment
-   variables override `coreiot/.env`, so the local commands above still reach localhost.
-
-   `python coreiot/diagnose.py` is read-only: it writes `docs/evidence/coreiot_diagnose.json`
-   (profiles and their rule chain, chain nodes, devices with their latest telemetry keys,
-   active alarms, rule-node errors) without tokens — use it when something does not react.
+   in a terminal; it asks for the code CoreIOT e-mails you. Environment variables override
+   `coreiot/.env`, so the local commands above still reach localhost.
 
 3. Notification rule (UI only, T13): see *E-mail alerts* below.
 
@@ -82,8 +79,7 @@ Type the names exactly as below (case and spaces matter) when the rule asks for 
   *Created* alarm → web notification (bell icon) and an e-mail.
 - **Real event:** a lighter 15-20 cm from Node B's flame sensor → *Fire detected* (CRITICAL).
 - No e-mail but the bell shows the notification → CoreIOT's mail server did not deliver: look in
-  Spam; otherwise keep the web/mobile notification as evidence and tell Claude (fallback: a
-  rule-chain *send email* node with your own SMTP).
+  the Spam folder; the web notification remains available in the Notification center.
 
 ## The Smart Garden dashboard (T11)
 
