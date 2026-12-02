@@ -42,9 +42,48 @@ self-hosted ThingsBoard (N07, `infra/docker-compose.yml`) end up identical.
    (profiles and their rule chain, chain nodes, devices with their latest telemetry keys,
    active alarms, rule-node errors) without tokens — use it when something does not react.
 
-3. Notification rule (UI only): *Notification center → Rules → Add*: trigger **Alarm**,
-   alarm types *High temperature, Tank low, Fire detected, Poor air, Night motion,
-   Node offline*, delivery **Email** to yourself (T13).
+3. Notification rule (UI only, T13): see *E-mail alerts* below.
+
+## E-mail alerts (T13)
+
+### The alarm types the system raises
+
+Type the names exactly as below (case and spaces matter) when the rule asks for alarm types.
+
+| Alarm type | Raised on | Condition (cleared when) | Severity | Created by |
+|---|---|---|---|---|
+| `High temperature` | SG-NodeA-Controller | `temperature` > 35 °C (< 33 °C) | MAJOR | profile `garden-controller` |
+| `Tank low` | SG-NodeB-Tank | `tank_pct` < 15 % (≥ 20 %) | CRITICAL | profile `garden-tank` |
+| `Fire detected` | SG-NodeB-Tank | `flame` = true (false) | CRITICAL | profile `garden-tank` |
+| `Poor air` | SG-NodeB-Tank | `air_ratio` > 1.5 (< 1.3) | WARNING | profile `garden-tank` |
+| `Night motion` | SG-NodeB-Tank | `motion` between 22:00 and 05:00 (acknowledge / clear by hand) | WARNING | rule chain *Garden automation* |
+| `Node offline` | either node | no data for 120 s (data again) | CRITICAL | rule chain *Garden automation* |
+
+### Create the rule (CoreIOT web UI)
+
+1. **Notification center → Rules → `+` (Add rule)**.
+2. **Name**: `Garden alarms`. **Trigger**: `Alarm`.
+3. **Recipients**: pick the target `Tenant administrators` (your account), or create a target
+   of type *Platform users* → *User list* → your user.
+4. **Notification template**: *Create new* → name `Garden alarm e-mail`, delivery methods
+   **Web** and **Email**. Suggested texts:
+   - Subject: `[Smart Garden] ${alarmSeverity}: ${alarmType}`
+   - Message: `${alarmOriginatorName}: ${alarmType} is ${alarmStatus} (severity ${alarmSeverity}).`
+5. **Next → alarm trigger settings**:
+   - **Alarm types**: the six names of the table, one per entry (Enter after each).
+   - **Alarm severities**: leave empty (= all).
+   - **Notify on**: `Created`, `Severity changed`, `Cleared`.
+6. **Add**. The rule is active right away.
+
+### Check that it works
+
+- **Without waiting:** the real tank reads 0 %, so *Tank low* is always active. Clear it in the
+  dashboard's alarm table (✕): the profile raises it again within one report (5 s) → a new
+  *Created* alarm → web notification (bell icon) and an e-mail.
+- **Real event:** a lighter 15-20 cm from Node B's flame sensor → *Fire detected* (CRITICAL).
+- No e-mail but the bell shows the notification → CoreIOT's mail server did not deliver: look in
+  Spam; otherwise keep the web/mobile notification as evidence and tell Claude (fallback: a
+  rule-chain *send email* node with your own SMTP).
 
 ## The Smart Garden dashboard (T11)
 
