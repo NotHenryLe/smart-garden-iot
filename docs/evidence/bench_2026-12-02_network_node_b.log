@@ -1,0 +1,18 @@
+--- COM5 2026-12-02 09:03:58 timestamped
+   1.1s ESP-NOW pairing, first channel 1
+   1.2s B tank_mm=2675 tank=0% motion=1 count=1 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=0 ch=1
+   1.3s ESP-NOW linked to 10:20:BA:73:6E:98 on channel 3
+   3.1s B tank_mm=2675 tank=0% motion=0 count=1 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=3
+   5.0s B tank_mm=2675 tank=0% motion=0 count=1 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=3
+   7.1s B tank_mm=2494 tank=0% motion=1 count=2 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=3
+   9.0s B tank_mm=2494 tank=0% motion=1 count=2 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=3
+  11.1s B tank_mm=2530 tank=0% motion=0 count=2 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=3
+  13.1s B tank_mm=2530 tank=0% motion=0 count=2 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=3
+  15.0s B tank_mm=2530 tank=0% motion=0 count=2 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=3
+  16.9s B flame DETECTED (raw 159)
+  17.0s B flame cleared (raw 4095)
+  17.1s B tank_mm=2531 tank=0% motion=1 count=3 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=3
+  19.0s B tank_mm=2531 tank=0% motion=0 count=3 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=3
+  21.2s B tank_mm=2526 tank=0% motion=0 count=3 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=3
+  23.1s B tank_mm=2526 tank=0% motion=1 count=4 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=3
+  25.0s B tank_mm=2526 tank=0% motion=1 count=4 shade=90 flame=0(raw 4095) air=0mV base=0mV linked=1 ch=3

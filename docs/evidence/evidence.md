@@ -6,8 +6,8 @@ log excerpts and the demo-video timestamp as each element is finished.
 | Code | Element | Status | Evidence | Video |
 |---|---|---|---|---|
 | T06 | ESP-NOW | bench OK 01/12 between two YoloUNOs; 02/12 on the final hardware (YoloUNO Node A + ESP32-S3 Yolo:Bit Node B): linked on channel 1, Node B telemetry reaches Node A; loss test (Task 21) pending | `bench_2026-12-01_t06_espnow.log`, `bench_2026-12-01_desktop_node_b.log`, `bench_2026-12-01_desktop_node_a.log` | |
-| T07 | On-device web server | pending | | |
-| T08 | PC gateway | pending | | |
+| T07 | On-device web server | 02/12: `GET /api/state` and `POST /api/sim` answered by Node A at 192.168.1.56 over the LAN; phone screenshot pending | `bench_2026-12-02_e2e_sim_watering.log` | |
+| T08 | PC gateway | 02/12: real Node A + Node B through Mosquitto to the gateway and local ThingsBoard; RuleChain RPCs (setFan, setPump) delivered to Node A | `bench_2026-12-02_gateway_local.log`, `bench_2026-12-02_mqtt_garden.log`, `bench_2026-12-02_e2e_sim_watering.log` | |
 | T10 | Gateway local UI | pending | | |
 | T11 | Dashboard / templates | pending | | |
 | T12 | RuleChain automation | pending | | |
@@ -33,3 +33,6 @@ Rows dated 01/12 come from the laptop bench with three borrowed YoloUNO boards
 | 02/12 | Desktop bench, Node A (YoloUNO, COM7): I2C LCD 0x21 + DHT20 0x38 (31.2 °C / 61 %); light raw 0-180 covered, 4095 under a torch, ~2250 in the room (not inverted); self-test: pump (USB switch ch 1, active high), fan (active high, still at boot), RGB module, status LED; LCD pages readable; IR remote 0x16/0x0C/0x18/0x5E/gear 0x15; `sim [soil,air]` | `bench_2026-12-01_desktop_node_a.log` |
 | 02/12 | The kit's Yolo:Bit is the ESP32-S3 revision (factory MicroPython: "Yolo:Bit with ESP32S3", 16 MB flash, 8 MB PSRAM); GPIO map read from its `pins` module; flashed after a USB soft-disconnect + `machine.bootloader()` (no working reset button) | `bench_2026-12-01_desktop_node_b.log`, `docs/hardware/wiring.md` |
 | 02/12 | Node B (Yolo:Bit S3, COM5): ESP-NOW linked to Node A (ch 1), flame DETECTED at raw 162 with a lighter then cleared at 4095, PIR count rising on hand waves, ultrasonic 182-208 mm at ~15-20 cm and 25-38 mm at ~3 cm; buzzer capped at 200 ms, no boot beep | `bench_2026-12-01_desktop_node_b.log` |
+| 02/12 | Network on the home router (2.4 GHz, channel 3; PC on Ethernet 192.168.1.55): Node A Wi-Fi + MQTT (RSSI -34 dBm), Node B re-paired by itself from channel 1 to 3, both nodes' telemetry with NTP timestamps on `garden/#`, ESP-NOW 0 lost | `bench_2026-12-02_network_node_a.log`, `bench_2026-12-02_network_node_b.log`, `bench_2026-12-02_mqtt_garden.log` |
+| 02/12 | Node A retained status had an empty `ip` (MQTT connected in the same loop pass Wi-Fi came up); fixed by waiting for the IP, re-checked: `"ip":"192.168.1.56"` | `bench_2026-12-02_e2e_sim_watering.log` |
+| 02/12 | End to end with simulation (local ThingsBoard, AUTO): fan turned on by the RuleChain at 31.9 °C; simulated tank 80 % + soil 20 % -> RuleChain `setPump` 15 s -> real pump ran (in water) -> simulated soil 20 -> 34 -> 42 %, tank 80 -> 65 %, pump off by itself, no second run | `bench_2026-12-02_e2e_sim_watering.log` |

@@ -100,7 +100,9 @@ void poll_mqtt(uint32_t now) {
         return;
     }
     if (mqtt_down_since_ms == 0) mqtt_down_since_ms = now ? now : 1;
-    if (WiFi.status() != WL_CONNECTED || now < next_mqtt_try_ms) return;
+    // Wait until poll_wifi() has recorded the IP: Wi-Fi can come up between the two
+    // calls, and the retained status would then carry an empty "ip" (seen 02/12).
+    if (WiFi.status() != WL_CONNECTED || g.ip.isEmpty() || now < next_mqtt_try_ms) return;
     if (mqtt.connect(CLIENT_ID, nullptr, nullptr, T_STATUS, 1, true, "{\"online\":false}")) {
         Serial.printf("MQTT connected to %s:%d\n", MQTT_HOST, MQTT_PORT);
         mqtt_backoff_ms = BACKOFF_MIN_MS;
