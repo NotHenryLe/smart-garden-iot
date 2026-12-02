@@ -34,6 +34,14 @@ self-hosted ThingsBoard (N07, `infra/docker-compose.yml`) end up identical.
    For the local ThingsBoard use `--env-prefix LOCAL` with `TB_URL=http://localhost:9090`
    (test tenant `tenant@thingsboard.org` / `tenant`) and `--target local`.
 
+   CoreIOT accounts with **two-factor authentication** (e-mail code): run `provision.py`
+   (and `diagnose.py`) in a terminal; it asks for the code CoreIOT e-mails you. Environment
+   variables override `coreiot/.env`, so the local commands above still reach localhost.
+
+   `python coreiot/diagnose.py` is read-only: it writes `docs/evidence/coreiot_diagnose.json`
+   (profiles and their rule chain, chain nodes, devices with their latest telemetry keys,
+   active alarms, rule-node errors) without tokens — use it when something does not react.
+
 3. Notification rule (UI only): *Notification center → Rules → Add*: trigger **Alarm**,
    alarm types *High temperature, Tank low, Fire detected, Poor air, Night motion,
    Node offline*, delivery **Email** to yourself (T13).

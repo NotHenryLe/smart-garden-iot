@@ -16,6 +16,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from collections.abc import Callable
 from typing import Any
 
 import httpx
@@ -44,12 +45,55 @@ GATEWAY_SHARED_DEFAULTS = {"report_interval_s": 10}
 INACTIVITY_TIMEOUT_MS = 120000
 
 
-def login(url: str, user: str, password: str) -> httpx.Client:
-    client = httpx.Client(base_url=url.rstrip("/"), timeout=30)
+def load_env(dotenv: Path) -> dict[str, str]:
+    """Settings from coreiot/.env, overridden by environment variables (standard .env precedence)."""
+    from dotenv import dotenv_values
+
+    env = {k: v for k, v in dotenv_values(dotenv).items() if v} if dotenv.exists() else {}
+    env.update({k: v for k, v in os.environ.items() if v})
+    return env
+
+
+def login(
+    url: str,
+    user: str,
+    password: str,
+    code_prompt: Callable[[str], str] | None = None,
+    transport: httpx.BaseTransport | None = None,
+) -> httpx.Client:
+    """Logs in; accounts with two-factor auth (CoreIOT) need code_prompt to read the one-time code."""
+    client = httpx.Client(base_url=url.rstrip("/"), timeout=30, transport=transport)
     r = client.post("/api/auth/login", json={"username": user, "password": password})
     r.raise_for_status()
-    client.headers["X-Authorization"] = f"Bearer {r.json()['token']}"
+    body = r.json()
+    token = body["token"]
+    if body.get("scope") == "PRE_VERIFICATION_TOKEN":
+        token = _two_factor(client, token, code_prompt)
+    client.headers["X-Authorization"] = f"Bearer {token}"
     return client
+
+
+def _two_factor(client: httpx.Client, pre_token: str, code_prompt: Callable[[str], str] | None) -> str:
+    """Completes ThingsBoard two-factor login: the code goes to the user, who types it."""
+    if code_prompt is None:
+        raise RuntimeError("this account uses two-factor authentication: run provision.py in a terminal "
+                           "so it can ask for the one-time code")
+    auth = {"X-Authorization": f"Bearer {pre_token}"}
+    r = client.get("/api/auth/2fa/providers", headers=auth)
+    r.raise_for_status()
+    providers = [p if isinstance(p, dict) else {"type": p} for p in r.json()]
+    provider = next((p for p in providers if p.get("default")), providers[0])
+    kind = provider["type"]
+    if kind in ("EMAIL", "SMS"):
+        client.post("/api/auth/2fa/verification/send", params={"providerType": kind}, headers=auth).raise_for_status()
+    where = f" sent to {provider['contact']}" if provider.get("contact") else ""
+    code = code_prompt(f"Two-factor code ({kind}{where}): ").strip()
+    r = client.post("/api/auth/2fa/verification/check", params={"providerType": kind, "verificationCode": code},
+                    headers=auth)
+    if r.status_code >= 400:
+        message = r.json().get("message", r.text) if r.headers.get("content-type", "").startswith("application/json") else r.text
+        raise RuntimeError(f"two-factor check failed: {message}")
+    return r.json()["token"]
 
 
 def _find_profile(tb: httpx.Client, name: str) -> dict[str, Any] | None:
@@ -198,17 +242,12 @@ def main() -> None:
     parser.add_argument("--write-env", type=Path, default=ROOT / "gateway" / ".env")
     args = parser.parse_args()
 
-    env = dict(os.environ)
-    dotenv = Path(__file__).resolve().parent / ".env"
-    if dotenv.exists():
-        from dotenv import dotenv_values
-
-        env.update({k: v for k, v in dotenv_values(dotenv).items() if v})
+    env = load_env(Path(__file__).resolve().parent / ".env")
     missing = [k for k in ("TB_URL", "TB_USER", "TB_PASSWORD") if not env.get(k)]
     if missing:
         sys.exit(f"missing {', '.join(missing)} (set them in coreiot/.env)")
 
-    tb = login(env["TB_URL"], env["TB_USER"], env["TB_PASSWORD"])
+    tb = login(env["TB_URL"], env["TB_USER"], env["TB_PASSWORD"], code_prompt=input)
     result = provision(tb)
     write_env(
         args.write_env,

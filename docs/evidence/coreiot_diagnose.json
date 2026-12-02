@@ -1,0 +1,288 @@
+{
+ "generated_ms": 1796182625693,
+ "rule_chains": [
+  "Garden automation",
+  "Root Rule Chain"
+ ],
+ "profiles": {
+  "garden-gateway": {
+   "default_rule_chain": null,
+   "alarms": []
+  },
+  "garden-controller": {
+   "default_rule_chain": "Garden automation",
+   "alarms": [
+    "High temperature"
+   ]
+  },
+  "garden-tank": {
+   "default_rule_chain": "Garden automation",
+   "alarms": [
+    "Tank low",
+    "Fire detected",
+    "Poor air"
+   ]
+  }
+ },
+ "chain_nodes": [
+  {
+   "name": "Device profile (alarm rules)",
+   "type": "TbDeviceProfileNode",
+   "configurationVersion": 1
+  },
+  {
+   "name": "Message type switch",
+   "type": "TbMsgTypeSwitchNode",
+   "configurationVersion": 0
+  },
+  {
+   "name": "Save timeseries",
+   "type": "TbMsgTimeseriesNode",
+   "configurationVersion": 1
+  },
+  {
+   "name": "Save client attributes",
+   "type": "TbMsgAttributesNode",
+   "configurationVersion": 3
+  },
+  {
+   "name": "Log RPC from device",
+   "type": "TbLogNode",
+   "configurationVersion": 0
+  },
+  {
+   "name": "Deliver dashboard RPC",
+   "type": "TbSendRPCRequestNode",
+   "configurationVersion": 0
+  },
+  {
+   "name": "Create alarm: Node offline",
+   "type": "TbCreateAlarmNode",
+   "configurationVersion": 0
+  },
+  {
+   "name": "Clear alarm: Node offline",
+   "type": "TbClearAlarmNode",
+   "configurationVersion": 0
+  },
+  {
+   "name": "Log other",
+   "type": "TbLogNode",
+   "configurationVersion": 0
+  },
+  {
+   "name": "Thresholds (shared attributes)",
+   "type": "TbGetAttributesNode",
+   "configurationVersion": 1
+  },
+  {
+   "name": "Soil dry in AUTO?",
+   "type": "TbJsFilterNode",
+   "configurationVersion": 0
+  },
+  {
+   "name": "Fan state wrong?",
+   "type": "TbJsFilterNode",
+   "configurationVersion": 0
+  },
+  {
+   "name": "Grow light state wrong?",
+   "type": "TbJsFilterNode",
+   "configurationVersion": 0
+  },
+  {
+   "name": "Motion at night?",
+   "type": "TbJsFilterNode",
+   "configurationVersion": 0
+  },
+  {
+   "name": "setPump 15 s",
+   "type": "TbTransformMsgNode",
+   "configurationVersion": 0
+  },
+  {
+   "name": "setFan",
+   "type": "TbTransformMsgNode",
+   "configurationVersion": 0
+  },
+  {
+   "name": "setGrowLight",
+   "type": "TbTransformMsgNode",
+   "configurationVersion": 0
+  },
+  {
+   "name": "buzz 2 s",
+   "type": "TbTransformMsgNode",
+   "configurationVersion": 0
+  },
+  {
+   "name": "Send automation RPC",
+   "type": "TbSendRPCRequestNode",
+   "configurationVersion": 0
+  },
+  {
+   "name": "Log decision",
+   "type": "TbLogNode",
+   "configurationVersion": 0
+  },
+  {
+   "name": "Create alarm: Night motion",
+   "type": "TbCreateAlarmNode",
+   "configurationVersion": 0
+  }
+ ],
+ "chain_connections": 26,
+ "rule_node_errors": [],
+ "devices": {
+  "SG-Gateway": {
+   "profile": "garden-gateway",
+   "gateway": true,
+   "timeseries_keys": [
+    "buffer_len",
+    "msgs_down",
+    "msgs_up",
+    "nodes_online",
+    "uptime_s"
+   ],
+   "latest": {
+    "mode": {
+     "ts": 1796182627575,
+     "value": null
+    },
+    "soil": {
+     "ts": 1796182627575,
+     "value": null
+    },
+    "pump": {
+     "ts": 1796182627576,
+     "value": null
+    },
+    "pump_ready": {
+     "ts": 1796182627577,
+     "value": null
+    },
+    "fan": {
+     "ts": 1796182627575,
+     "value": null
+    },
+    "tank_pct": {
+     "ts": 1796182627575,
+     "value": null
+    },
+    "nodes_online": {
+     "ts": 1796182622995,
+     "value": "2"
+    }
+   },
+   "active_alarms": []
+  },
+  "SG-NodeA-Controller": {
+   "profile": "garden-controller",
+   "gateway": false,
+   "timeseries_keys": [
+    "current_fw_title",
+    "current_fw_version",
+    "fan",
+    "grow_light",
+    "humidity",
+    "last_deny",
+    "light",
+    "mode",
+    "pump",
+    "pump_ready",
+    "rssi",
+    "sim",
+    "soil",
+    "tank_pct",
+    "temperature"
+   ],
+   "latest": {
+    "mode": {
+     "ts": 1796182621435,
+     "value": "manual"
+    },
+    "soil": {
+     "ts": 1796182621435,
+     "value": "16"
+    },
+    "pump": {
+     "ts": 1796182621435,
+     "value": "false"
+    },
+    "pump_ready": {
+     "ts": 1796182621435,
+     "value": "false"
+    },
+    "fan": {
+     "ts": 1796182621435,
+     "value": "0"
+    },
+    "tank_pct": {
+     "ts": 1796182621435,
+     "value": "0"
+    },
+    "nodes_online": {
+     "ts": 1796182627793,
+     "value": null
+    }
+   },
+   "active_alarms": []
+  },
+  "SG-NodeB-Tank": {
+   "profile": "garden-tank",
+   "gateway": false,
+   "timeseries_keys": [
+    "air_mv",
+    "air_ratio",
+    "espnow_loss_pct",
+    "espnow_lost",
+    "espnow_rx",
+    "flame",
+    "flame_raw",
+    "motion",
+    "motion_count",
+    "sensor_error",
+    "shade",
+    "sim",
+    "tank_cm",
+    "tank_pct"
+   ],
+   "latest": {
+    "mode": {
+     "ts": 1796182628007,
+     "value": null
+    },
+    "soil": {
+     "ts": 1796182628007,
+     "value": null
+    },
+    "pump": {
+     "ts": 1796182628007,
+     "value": null
+    },
+    "pump_ready": {
+     "ts": 1796182628007,
+     "value": null
+    },
+    "fan": {
+     "ts": 1796182628007,
+     "value": null
+    },
+    "tank_pct": {
+     "ts": 1796182625001,
+     "value": "0"
+    },
+    "nodes_online": {
+     "ts": 1796182628007,
+     "value": null
+    }
+   },
+   "active_alarms": [
+    "Tank low"
+   ]
+  }
+ },
+ "dashboards": [
+  "Smart Garden"
+ ]
+}

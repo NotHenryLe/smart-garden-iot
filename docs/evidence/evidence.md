@@ -7,13 +7,13 @@ log excerpts and the demo-video timestamp as each element is finished.
 |---|---|---|---|---|
 | T06 | ESP-NOW | bench OK 01/12 between two YoloUNOs; 02/12 on the final hardware (YoloUNO Node A + ESP32-S3 Yolo:Bit Node B): linked on channel 1, Node B telemetry reaches Node A; loss test (Task 21) pending | `bench_2026-12-01_t06_espnow.log`, `bench_2026-12-01_desktop_node_b.log`, `bench_2026-12-01_desktop_node_a.log` | |
 | T07 | On-device web server | 02/12: `GET /api/state` and `POST /api/sim` answered by Node A at 192.168.1.56 over the LAN; phone screenshot pending | `bench_2026-12-02_e2e_sim_watering.log` | |
-| T08 | PC gateway | 02/12: real Node A + Node B through Mosquitto to the gateway and local ThingsBoard; RuleChain RPCs (setFan, setPump) delivered to Node A | `bench_2026-12-02_gateway_local.log`, `bench_2026-12-02_mqtt_garden.log`, `bench_2026-12-02_e2e_sim_watering.log` | |
+| T08 | PC gateway | 02/12: real Node A + Node B through Mosquitto to the gateway, then to the local ThingsBoard and to **CoreIOT 4.3.1** (both nodes online, RuleChain RPCs setFan / setPump delivered to Node A) | `bench_2026-12-02_gateway_local.log`, `bench_2026-12-02_gateway_coreiot.log`, `bench_2026-12-02_coreiot_rulechain.log` | |
 | T10 | Gateway local UI | pending | | |
 | T11 | Dashboard / templates | 02/12 on the local ThingsBoard (same JSON goes to CoreIOT 4.3.1 via provision.py): live values from both boards, AUTO switch read from `mode`, RuleChain fan at 100 %, grow light switched from the dashboard in manual mode (setGrowLight ok), Beep button -> Node B buzz ACK over ESP-NOW, alarm table and threshold editor populated; CoreIOT import pending | `t11_dashboard_local_2026-12-02.jpg`, `bench_2026-12-02_dashboard_controls.log` | |
-| T12 | RuleChain automation | pending | | |
+| T12 | RuleChain automation | 02/12 on CoreIOT: AUTO mode, soil 15 % (simulated) and 32.2 °C -> CoreIOT sent setPump {auto:true} and setFan 100, real pump ran 15 s, soil 15 -> 32 %, no second watering within 5 min; same chain verified on the local ThingsBoard by integration tests | `bench_2026-12-02_coreiot_rulechain.log`, `coreiot_diagnose.json` | |
 | T13 | Threshold alerts (email) | pending | | |
 | T14 | OTA update | pending (buffer) | | |
-| T15 | CoreIOT gateway sync | pending | | |
+| T15 | CoreIOT gateway sync | 02/12: `SG-Gateway` (Is gateway) on CoreIOT with its two child devices created by provision.py; gateway stats (nodes_online 2, msgs, buffer) as telemetry; Node A thresholds read back from CoreIOT shared attributes into the gateway config | `coreiot_diagnose.json`, `bench_2026-12-02_gateway_coreiot.log` | |
 | N07 | Self-hosted ThingsBoard | 02/12: ThingsBoard CE 4.2.1 in Docker on the PC runs the whole stack with the real boards (profiles, alarms, rule chain, dashboard, gateway devices) | `t11_dashboard_local_2026-12-02.jpg`, `bench_2026-12-02_gateway_local.log` | |
 
 ## Bench log (hardware bring-up)
@@ -37,3 +37,4 @@ Rows dated 01/12 come from the laptop bench with three borrowed YoloUNO boards
 | 02/12 | Node A retained status had an empty `ip` (MQTT connected in the same loop pass Wi-Fi came up); fixed by waiting for the IP, re-checked: `"ip":"192.168.1.56"` | `bench_2026-12-02_e2e_sim_watering.log` |
 | 02/12 | End to end with simulation (local ThingsBoard, AUTO): fan turned on by the RuleChain at 31.9 °C; simulated tank 80 % + soil 20 % -> RuleChain `setPump` 15 s -> real pump ran (in water) -> simulated soil 20 -> 34 -> 42 %, tank 80 -> 65 %, pump off by itself, no second run | `bench_2026-12-02_e2e_sim_watering.log` |
 | 02/12 | Watering interval: RuleChain `setPump` now carries `"auto": true`; dry simulated soil twice in a row -> one watering only (soil 20 -> 42 %), `pump_ready` false right after, the second dry reading 50 s later gets no command (5-minute minimum interval) | `bench_2026-12-02_pump_interval.log`, `bench_2026-12-02_gateway_local_interval.log` |
+| 02/12 | CoreIOT (v4.3.1, tenant admin with e-mail 2FA): provision.py now completes the two-factor login (code typed by the student in the terminal); profiles + alarms, Garden automation chain, three devices and the Smart Garden dashboard created; read-only `coreiot/diagnose.py` report: Tank low alarm active on Node B, telemetry of all three devices, no rule-node errors | `coreiot_diagnose.json` |
