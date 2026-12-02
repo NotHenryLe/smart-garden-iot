@@ -56,11 +56,19 @@ def test_manual_mode_never_waters(stack):
     assert sent(sim, "node-a", "setPump") == []
 
 
-def test_fan_turns_on_when_hot(stack):
+def test_fan_half_speed_when_warm(stack):
     _, _, make_sim = stack
     sim = make_sim()
-    sim.force_a["temperature"] = 31.0
-    assert wait_for(lambda: {"level": 100} in sent(sim, "node-a", "setFan"), 20), "no setFan 100"
+    sim.force_a["temperature"] = 34.0
+    assert wait_for(lambda: {"level": 50} in sent(sim, "node-a", "setFan"), 20), "no setFan 50 at 34 C"
+    assert {"level": 100} not in sent(sim, "node-a", "setFan")
+
+
+def test_fan_full_speed_when_hot(stack):
+    _, _, make_sim = stack
+    sim = make_sim()
+    sim.force_a["temperature"] = 36.0
+    assert wait_for(lambda: {"level": 100} in sent(sim, "node-a", "setFan"), 20), "no setFan 100 at 36 C"
 
 
 def test_grow_light_in_daytime_only(stack):
@@ -68,6 +76,16 @@ def test_grow_light_in_daytime_only(stack):
     sim = make_sim(ts_offset_s=offset_to_local_hour(10))
     sim.force_a["light"] = 10
     assert wait_for(lambda: {"on": True} in sent(sim, "node-a", "setGrowLight"), 20), "no grow light at 10:00"
+
+
+def test_grow_light_hours_from_dashboard(stack):
+    tb, ids, make_sim = stack
+    r = tb.post(f"/api/plugins/telemetry/DEVICE/{ids['SG-NodeA-Controller']}/SHARED_SCOPE",
+                json={"light_from_h": 0, "light_to_h": 24})
+    r.raise_for_status()
+    sim = make_sim(ts_offset_s=offset_to_local_hour(22))
+    sim.force_a["light"] = 10
+    assert wait_for(lambda: {"on": True} in sent(sim, "node-a", "setGrowLight"), 20), "no grow light at 22:00 (0-24 h)"
 
 
 def test_night_motion_alarm_and_buzz(stack):

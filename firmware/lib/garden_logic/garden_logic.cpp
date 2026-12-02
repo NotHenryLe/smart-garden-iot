@@ -95,8 +95,11 @@ bool PumpInterlock::ready(uint32_t now_ms, int16_t tank_pct, uint32_t nodeb_age_
 AutoDecision local_auto(const Readings& r, const Thresholds& t, int local_hour) {
     AutoDecision d{};
     d.want_pump = r.soil_valid && r.soil_pct < t.soil_dry;
-    d.fan_level = (r.temp_valid && r.temp_c > t.fan_on_c) ? 100 : 0;
-    d.grow_light = r.light_pct < t.light_low && local_hour >= 6 && local_hour < 18;
+    d.fan_level = !r.temp_valid ? 0 : r.temp_c > t.fan_full_c ? 100 : r.temp_c > t.fan_on_c ? 50 : 0;
+    const bool in_hours = t.light_from_h <= t.light_to_h
+                              ? local_hour >= t.light_from_h && local_hour < t.light_to_h
+                              : local_hour >= t.light_from_h || local_hour < t.light_to_h;
+    d.grow_light = r.light_pct < t.light_low && in_hours;
     return d;
 }
 

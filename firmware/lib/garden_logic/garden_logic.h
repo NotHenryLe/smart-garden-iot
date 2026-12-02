@@ -17,8 +17,11 @@ int16_t tank_percent(uint16_t distance_mm, uint16_t empty_mm, uint16_t full_mm);
 
 struct Thresholds {
     uint8_t soil_dry = 35;               // % — water below this
-    float fan_on_c = 30.0f;              // °C — fan on above this
-    uint8_t light_low = 30;              // % — grow light below this (daytime only)
+    float fan_on_c = 33.0f;              // °C — fan at 50 % above this
+    float fan_full_c = 35.0f;            // °C — fan at 100 % above this
+    uint8_t light_low = 30;              // % — grow light below this, within the hours below
+    uint8_t light_from_h = 6;            // grow-light hours [from, to), local time;
+    uint8_t light_to_h = 18;             //   from > to wraps past midnight, 0-24 = all day
     uint8_t tank_block = 10;             // % — pump refused below this
     uint16_t pump_max_s = 30;            // longest single pump run
     uint16_t auto_min_interval_s = 300;  // minimum gap between automatic runs

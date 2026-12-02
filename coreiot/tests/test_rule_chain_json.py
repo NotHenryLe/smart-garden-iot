@@ -30,3 +30,16 @@ def test_dashboard_rpcs_still_delivered():
     switch = names.index("Message type switch")
     deliver = names.index("Deliver dashboard RPC")
     assert {"fromIndex": switch, "toIndex": deliver, "type": "RPC Request to Device"} in chain["metadata"]["connections"]
+
+
+def test_thresholds_fetched_for_fan_steps_and_light_hours():
+    names = node(rule_chain.build(), "Thresholds (shared attributes)")["configuration"]["sharedAttributeNames"]
+    assert {"fan_on_c", "fan_full_c", "light_low", "light_from_h", "light_to_h"} <= set(names)
+
+
+def test_fan_has_two_steps_and_light_uses_configured_hours():
+    fan = node(rule_chain.build(), "setFan")["configuration"]["tbelScript"]
+    assert "shared_fan_full_c" in fan and "? 100" in fan and "? 50" in fan
+    light = node(rule_chain.build(), "setGrowLight")["configuration"]["tbelScript"]
+    assert "shared_light_from_h" in light and "shared_light_to_h" in light
+    assert "h >= 6 && h < 18" not in light

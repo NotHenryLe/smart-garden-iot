@@ -132,7 +132,14 @@ void test_local_auto_rules() {
     r.soil_valid = false;
     TEST_ASSERT_FALSE(gl::local_auto(r, t, 12).want_pump);
 
-    r.temp_c = 31.0f;
+    // Two fan steps: 50 % above fan_on_c (33 °C), 100 % above fan_full_c (35 °C).
+    r.temp_c = 33.0f;
+    TEST_ASSERT_EQUAL(0, gl::local_auto(r, t, 12).fan_level);
+    r.temp_c = 34.0f;
+    TEST_ASSERT_EQUAL(50, gl::local_auto(r, t, 12).fan_level);
+    r.temp_c = 35.0f;
+    TEST_ASSERT_EQUAL(50, gl::local_auto(r, t, 12).fan_level);
+    r.temp_c = 35.5f;
     TEST_ASSERT_EQUAL(100, gl::local_auto(r, t, 12).fan_level);
     r.temp_valid = false;
     TEST_ASSERT_EQUAL(0, gl::local_auto(r, t, 12).fan_level);
@@ -142,6 +149,27 @@ void test_local_auto_rules() {
     TEST_ASSERT_TRUE(gl::local_auto(r, t, 7).grow_light);
     TEST_ASSERT_TRUE(gl::local_auto(r, t, 6).grow_light);
     TEST_ASSERT_FALSE(gl::local_auto(r, t, 18).grow_light);
+}
+
+// The grow-light hours come from the thresholds: [from, to), wrapping past midnight when from > to.
+void test_grow_light_hours_configurable() {
+    gl::Thresholds t;
+    gl::Readings r{25.0f, true, 10, 60, true};
+    TEST_ASSERT_EQUAL(6, t.light_from_h);
+    TEST_ASSERT_EQUAL(18, t.light_to_h);
+    t.light_from_h = 0;
+    t.light_to_h = 24;  // all day
+    TEST_ASSERT_TRUE(gl::local_auto(r, t, 0).grow_light);
+    TEST_ASSERT_TRUE(gl::local_auto(r, t, 22).grow_light);
+    TEST_ASSERT_TRUE(gl::local_auto(r, t, 23).grow_light);
+    t.light_from_h = 18;
+    t.light_to_h = 6;   // evening and night
+    TEST_ASSERT_TRUE(gl::local_auto(r, t, 20).grow_light);
+    TEST_ASSERT_TRUE(gl::local_auto(r, t, 5).grow_light);
+    TEST_ASSERT_FALSE(gl::local_auto(r, t, 6).grow_light);
+    TEST_ASSERT_FALSE(gl::local_auto(r, t, 12).grow_light);
+    r.light_pct = 50;   // bright: never on
+    TEST_ASSERT_FALSE(gl::local_auto(r, t, 20).grow_light);
 }
 
 // Flame sensor: raw ADC idles at 4095 and drops when it sees a flame.
@@ -206,6 +234,7 @@ int main() {
     RUN_TEST(test_ready_matches_request_rules);
     RUN_TEST(test_set_thresholds_changes_rules);
     RUN_TEST(test_local_auto_rules);
+    RUN_TEST(test_grow_light_hours_configurable);
     RUN_TEST(test_flame_detector_with_hysteresis);
     RUN_TEST(test_air_baseline_learns_then_tracks_down);
     RUN_TEST(test_air_ratio);

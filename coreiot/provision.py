@@ -35,8 +35,11 @@ NODE_B = ("SG-NodeB-Tank", "garden-tank", False)
 
 NODE_A_SHARED_DEFAULTS = {
     "soil_dry": 35,
-    "fan_on_c": 30.0,
+    "fan_on_c": 33.0,
+    "fan_full_c": 35.0,
     "light_low": 30,
+    "light_from_h": 6,
+    "light_to_h": 18,
     "tank_block": 10,
     "pump_max_s": 30,
     "auto_min_interval_s": 300,

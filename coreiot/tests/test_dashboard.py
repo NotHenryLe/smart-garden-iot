@@ -15,7 +15,7 @@ NODE_A_KEYS = {"temperature", "humidity", "light", "soil", "tank_pct", "pump", "
 NODE_B_KEYS = {"tank_pct", "tank_cm", "motion", "motion_count", "shade", "espnow_loss_pct", "espnow_rx",
                "espnow_lost", "flame", "flame_raw", "air_mv", "air_ratio", "sensor_error", "sim"}
 GATEWAY_KEYS = {"nodes_online", "msgs_up", "msgs_down", "buffer_len", "uptime_s"}
-THRESHOLDS = {"soil_dry", "fan_on_c", "light_low", "tank_block"}
+THRESHOLDS = {"soil_dry", "fan_on_c", "fan_full_c", "light_low", "light_from_h", "light_to_h", "tank_block"}
 RPC_METHODS = {"node-a": {"setPump", "setFan", "setGrowLight", "setMode"}, "node-b": {"setShade", "buzz"}}
 
 

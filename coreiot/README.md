@@ -10,7 +10,7 @@ self-hosted ThingsBoard (N07, `infra/docker-compose.yml`) end up identical.
 | Device profiles | `garden-gateway`, `garden-controller` (alarm: *High temperature*), `garden-tank` (alarms: *Tank low*, *Fire detected*, *Poor air*) | `profiles.py` |
 | Rule chain | *Garden automation*, default chain of `garden-controller` and `garden-tank` | `rule_chain.py` → `rule_chains/garden_automation.json` |
 | Devices | `SG-Gateway` ("Is gateway"), `SG-NodeA-Controller`, `SG-NodeB-Tank` | `provision.py` |
-| Attributes | Node A shared thresholds (`soil_dry` 35, `fan_on_c` 30, `light_low` 30, `tank_block` 10, ...), gateway `report_interval_s` 10, `inactivityTimeout` 120 s on both nodes | `provision.py` |
+| Attributes | Node A shared thresholds (`soil_dry` 35, `fan_on_c` 33, `fan_full_c` 35, `light_low` 30, `light_from_h` 6, `light_to_h` 18, `tank_block` 10, ...), gateway `report_interval_s` 10, `inactivityTimeout` 120 s on both nodes | `provision.py` |
 | Dashboard | *Smart Garden* | `dashboard.py` → `dashboards/smart_garden.json` |
 | Tokens | `<PREFIX>_GATEWAY_TOKEN`, `<PREFIX>_NODE_A_TOKEN` written into `gateway/.env` | — |
 
@@ -96,7 +96,7 @@ on any tenant without device ids — the dashboard is a template.
 | Sensors | Temperature, humidity, soil, light (Node A); water tank (Node B); flame status |
 | Controls | Pump 15 s, grow light, AUTO/manual switches; Beep button (Node B); fan and shade sliders |
 | History | Node A climate chart; tank, motion and fan chart |
-| Automation | Threshold editor (Node A shared attributes, pushed to the board by the gateway); alarm table (both nodes, 7 days) |
+| Automation | Threshold editor (Node A shared attributes, pushed to the board by the gateway): water below, fan 50 % above (33 °C), fan 100 % above (35 °C), grow light below / from / until (30 %, 6-18 h; 0-24 = all day), pump blocked below; alarm table (both nodes, 7 days) |
 | System | Nodes online, buffered points, messages up (gateway); ESP-NOW loss; Node A firmware; simulated sensors |
 
 Controls read their state from telemetry (`pump`, `grow_light`, `mode`, `fan`, `shade`,

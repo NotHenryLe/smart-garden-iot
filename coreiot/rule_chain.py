@@ -21,21 +21,27 @@ RPC_TYPE = "RPC_CALL_FROM_SERVER_TO_DEVICE"
 
 # Local hour in Asia/Ho_Chi_Minh (UTC+7, no DST) from the message timestamp.
 HOUR = "var h = (Math.floor(parseDouble(metadata.ts) / 3600000) + 7) % 24;"
-SHARED = ("soil_dry", "fan_on_c", "light_low", "tank_block")
+SHARED = ("soil_dry", "fan_on_c", "fan_full_c", "light_low", "light_from_h", "light_to_h", "tank_block")
 
 WATER_FILTER = """var dry = metadata.shared_soil_dry != null ? parseInt(metadata.shared_soil_dry) : 35;
 return msg.mode == "auto" && msg.soil != null && msg.soil < dry
     && msg.pump_ready == true && msg.pump == false;"""
 
-FAN_DESIRED = """var limit = metadata.shared_fan_on_c != null ? parseFloat(metadata.shared_fan_on_c) : 30.0;
-var desired = msg.temperature > limit ? 100 : 0;"""
+# Two fan steps: 50 % above fan_on_c, 100 % above fan_full_c.
+FAN_DESIRED = """var half = metadata.shared_fan_on_c != null ? parseFloat(metadata.shared_fan_on_c) : 33.0;
+var full = metadata.shared_fan_full_c != null ? parseFloat(metadata.shared_fan_full_c) : 35.0;
+var desired = msg.temperature > full ? 100 : (msg.temperature > half ? 50 : 0);"""
 FAN_FILTER = f"""if (msg.mode != "auto" || msg.temperature == null || msg.fan == null) {{ return false; }}
 {FAN_DESIRED}
 return desired != msg.fan;"""
 
+# Grow-light hours [from, to) in local time; from > to wraps past midnight, 0-24 means all day.
 LIGHT_DESIRED = f"""var low = metadata.shared_light_low != null ? parseInt(metadata.shared_light_low) : 30;
+var fromH = metadata.shared_light_from_h != null ? parseInt(metadata.shared_light_from_h) : 6;
+var toH = metadata.shared_light_to_h != null ? parseInt(metadata.shared_light_to_h) : 18;
 {HOUR}
-var desired = msg.light < low && h >= 6 && h < 18;"""
+var inHours = fromH <= toH ? (h >= fromH && h < toH) : (h >= fromH || h < toH);
+var desired = msg.light < low && inHours;"""
 LIGHT_FILTER = f"""if (msg.mode != "auto" || msg.light == null || msg.grow_light == null) {{ return false; }}
 {LIGHT_DESIRED}
 return desired != msg.grow_light;"""

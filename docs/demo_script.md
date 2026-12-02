@@ -120,11 +120,12 @@ Thời gian là gợi ý; tổng ≈ 9 phút.
 - **Thao tác & kết quả:**
   1. Mở rule chain *Garden automation*, chỉ các nhánh: tưới, quạt, đèn, chuyển động ban đêm,
      node offline.
-  2. **Đèn trồng (cảm biến thật):** dùng tay che cảm biến ánh sáng ~15 s (giờ quay 6:00–18:00)
-     → *Light* < 30 % → trong ≤ 10 s LED RGB **tự bật**; bỏ tay ra → tự tắt.
-  3. **Quạt:** nhiệt độ > 30 °C → quạt tự chạy 100 % (nếu phòng mát, sửa ngưỡng *Fan above*
-     xuống dưới nhiệt độ hiện tại ngay trên dashboard rồi lưu → quạt bật — đồng thời là
-     cảnh T15 đồng bộ ngưỡng).
+  2. **Đèn trồng (cảm biến thật):** dùng tay che cảm biến ánh sáng ~15 s → *Light* < 30 % →
+     trong ≤ 10 s LED RGB **tự bật**; bỏ tay ra → tự tắt. Đèn chỉ tự bật trong giờ
+     *Grow light from/until* (mặc định 6–18 h); quay buổi tối thì đặt 0 → 24 trên dashboard.
+  3. **Quạt 2 mức:** > 33 °C quạt tự chạy 50 %, > 35 °C chạy 100 % (nếu phòng mát, hạ ngưỡng
+     *Fan 50 % above* / *Fan 100 % above* xuống dưới nhiệt độ hiện tại ngay trên dashboard rồi
+     lưu → quạt đổi tốc độ — đồng thời là cảnh T15 đồng bộ ngưỡng).
   4. **Tưới (đất mô phỏng):** trên trang Node A, khung *Simulation*: gõ `sim tank 80` vào ô
      lệnh → **Run** (nói rõ: bình mô phỏng) → bấm **Dry 20 %** ở Soil → trong ≤ 10 s **bơm thật chạy 15 s** (camera vào
      cốc nước), thẻ *Soil moisture* trên dashboard tăng ~20 → ~40 %.

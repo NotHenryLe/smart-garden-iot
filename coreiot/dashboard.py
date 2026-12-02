@@ -224,13 +224,16 @@ def build() -> dict[str, Any]:
     })
     # Row 11: thresholds and alarms
     threshold_keys = [("soil_dry", "Water below (soil %)", "integer", 0, 100),
-                      ("fan_on_c", "Fan above (°C)", "double", 0, 60),
+                      ("fan_on_c", "Fan 50 % above (°C)", "double", 0, 60),
+                      ("fan_full_c", "Fan 100 % above (°C)", "double", 0, 60),
                       ("light_low", "Grow light below (light %)", "integer", 0, 100),
+                      ("light_from_h", "Grow light from (hour)", "integer", 0, 23),
+                      ("light_to_h", "Grow light until (hour, 24 = midnight)", "integer", 0, 24),
                       ("tank_block", "Pump blocked below (tank %)", "integer", 0, 100)]
     key_defaults = {"dataKeyHidden": False, "required": True, "isEditable": "editable", "disabledOnDataKey": "",
                     "appearance": "outline", "subscriptSizing": "fixed", "step": 1, "useCustomIcon": False,
                     "useGetValueFunction": False, "useSetValueFunction": False}
-    b.add("thresholds", "system.input_widgets.update_multiple_attributes", 0, 11, 8, 5, {
+    b.add("thresholds", "system.input_widgets.update_multiple_attributes", 0, 11, 8, 8, {
         "title": "Automation thresholds", "showTitle": True,
         "settings": {"showResultMessage": True, "showActionButtons": True, "updateAllValues": False,
                      "saveButtonLabel": "Save", "resetButtonLabel": "Undo", "showGroupTitle": False,
@@ -244,18 +247,18 @@ def build() -> dict[str, Any]:
     alarms = copy.deepcopy(DEFAULTS["system.alarm_widgets.alarms_table"]["defaultConfig"])
     alarm_source = alarms["alarmSource"]
     alarm_source.update({"type": "entity", "entityAliasId": _alias("nodes"), "name": ""})
-    b.add("alarms", "system.alarm_widgets.alarms_table", 8, 11, 16, 5, {
+    b.add("alarms", "system.alarm_widgets.alarms_table", 8, 11, 16, 8, {
         "title": "Alarms", "showTitle": True, "alarmSource": alarm_source,
         "alarmStatusList": ["ACTIVE"], "useDashboardTimewindow": False,
         "timewindow": {"realtime": {"timewindowMs": 7 * 24 * 3600 * 1000}},
     })
-    # Row 16: gateway and firmware
-    b.value_card("nodes_online", 0, 16, "gateway", "nodes_online", "Nodes online", "hub", GREEN)
-    b.value_card("buffer_len", 4, 16, "gateway", "buffer_len", "Buffered points", "inventory", ORANGE)
-    b.value_card("msgs_up", 8, 16, "gateway", "msgs_up", "Messages up", "upload", BLUE)
-    b.value_card("espnow_loss", 12, 16, "node_b", "espnow_loss_pct", "ESP-NOW loss", "wifi_tethering", "#7B1FA2", "%", 1)
-    b.value_card("fw", 16, 16, "node_a", "current_fw_version", "Node A firmware", "memory", "#455A64", None, 0)
-    b.value_card("sim", 20, 16, "node_a", "sim", "Simulated (Node A)", "science", "#9E9E9E", None, 0)
+    # Row 19: gateway and firmware
+    b.value_card("nodes_online", 0, 19, "gateway", "nodes_online", "Nodes online", "hub", GREEN)
+    b.value_card("buffer_len", 4, 19, "gateway", "buffer_len", "Buffered points", "inventory", ORANGE)
+    b.value_card("msgs_up", 8, 19, "gateway", "msgs_up", "Messages up", "upload", BLUE)
+    b.value_card("espnow_loss", 12, 19, "node_b", "espnow_loss_pct", "ESP-NOW loss", "wifi_tethering", "#7B1FA2", "%", 1)
+    b.value_card("fw", 16, 19, "node_a", "current_fw_version", "Node A firmware", "memory", "#455A64", None, 0)
+    b.value_card("sim", 20, 19, "node_a", "sim", "Simulated (Node A)", "science", "#9E9E9E", None, 0)
 
     return {
         "title": TITLE,

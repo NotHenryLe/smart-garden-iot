@@ -225,8 +225,12 @@ bool apply_config(const char* json, size_t len, gl::Thresholds& thr, uint16_t& r
     if (int_in_range(doc["pump_max_s"], 1, 300, v)) thr.pump_max_s = static_cast<uint16_t>(v);
     if (int_in_range(doc["auto_min_interval_s"], 0, 3600, v)) thr.auto_min_interval_s = static_cast<uint16_t>(v);
     if (int_in_range(doc["report_interval_s"], 2, 3600, v)) report_interval_s = static_cast<uint16_t>(v);
+    if (int_in_range(doc["light_from_h"], 0, 23, v)) thr.light_from_h = static_cast<uint8_t>(v);
+    if (int_in_range(doc["light_to_h"], 0, 24, v)) thr.light_to_h = static_cast<uint8_t>(v);
     JsonVariantConst fan = doc["fan_on_c"];
     if (fan.is<double>() && fan.as<double>() >= 0.0 && fan.as<double>() <= 60.0) thr.fan_on_c = fan.as<float>();
+    JsonVariantConst full = doc["fan_full_c"];
+    if (full.is<double>() && full.as<double>() >= 0.0 && full.as<double>() <= 60.0) thr.fan_full_c = full.as<float>();
     return true;
 }
 

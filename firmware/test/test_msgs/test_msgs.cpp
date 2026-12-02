@@ -298,6 +298,24 @@ void test_apply_config_partial() {
     TEST_ASSERT_FALSE(gm::apply_config("{bad", 4, t, interval));
 }
 
+void test_apply_config_fan_steps_and_light_hours() {
+    gl::Thresholds t;
+    uint16_t interval = 10;
+    TEST_ASSERT_FLOAT_WITHIN(0.001, 33.0, t.fan_on_c);
+    TEST_ASSERT_FLOAT_WITHIN(0.001, 35.0, t.fan_full_c);
+    const char* j = R"({"fan_full_c":36.5,"light_from_h":0,"light_to_h":24})";
+    TEST_ASSERT_TRUE(gm::apply_config(j, strlen(j), t, interval));
+    TEST_ASSERT_FLOAT_WITHIN(0.001, 36.5, t.fan_full_c);
+    TEST_ASSERT_EQUAL(0, t.light_from_h);
+    TEST_ASSERT_EQUAL(24, t.light_to_h);
+    // Out of range: ignored.
+    j = R"({"fan_full_c":99,"light_from_h":24,"light_to_h":25})";
+    TEST_ASSERT_TRUE(gm::apply_config(j, strlen(j), t, interval));
+    TEST_ASSERT_FLOAT_WITHIN(0.001, 36.5, t.fan_full_c);
+    TEST_ASSERT_EQUAL(0, t.light_from_h);
+    TEST_ASSERT_EQUAL(24, t.light_to_h);
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_parse_set_pump);
@@ -320,5 +338,6 @@ int main() {
     RUN_TEST(test_builders_report_small_buffer);
     RUN_TEST(test_cmd_response_error);
     RUN_TEST(test_apply_config_partial);
+    RUN_TEST(test_apply_config_fan_steps_and_light_hours);
     return UNITY_END();
 }

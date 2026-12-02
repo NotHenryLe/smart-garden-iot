@@ -17,7 +17,8 @@ from . import __version__, local_api, tb_api
 from .config import GatewayConfig
 from .store import EventLog, TelemetryBuffer
 
-THRESHOLD_KEYS = ("soil_dry", "fan_on_c", "light_low", "tank_block", "pump_max_s", "auto_min_interval_s")
+THRESHOLD_KEYS = ("soil_dry", "fan_on_c", "fan_full_c", "light_low", "light_from_h", "light_to_h", "tank_block",
+                  "pump_max_s", "auto_min_interval_s")
 GATEWAY_CONFIG_KEYS = ("report_interval_s",)
 FLUSH_BATCH = 100
 

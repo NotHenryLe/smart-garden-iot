@@ -270,7 +270,8 @@ def test_connect_requests_shared_attributes(router, cloud):
     assert topics.index("v1/gateway/connect") < topics.index("v1/gateway/attributes/request")
     req = cloud.last("v1/gateway/attributes/request")
     assert req["device"] == A
-    assert set(req["keys"]) == {"soil_dry", "fan_on_c", "light_low", "tank_block", "pump_max_s", "auto_min_interval_s"}
+    assert set(req["keys"]) == {"soil_dry", "fan_on_c", "fan_full_c", "light_low", "light_from_h", "light_to_h",
+                                "tank_block", "pump_max_s", "auto_min_interval_s"}
     assert cloud.last("v1/devices/me/attributes") == {"devices": [A], "target": "local", "gateway_version": "1.0.0"}
 
 

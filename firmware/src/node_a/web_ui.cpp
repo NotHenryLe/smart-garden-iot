@@ -33,7 +33,10 @@ void handle_state() {
     JsonObject t = doc["thresholds"].to<JsonObject>();
     t["soil_dry"] = g.thr.soil_dry;
     t["fan_on_c"] = g.thr.fan_on_c;
+    t["fan_full_c"] = g.thr.fan_full_c;
     t["light_low"] = g.thr.light_low;
+    t["light_from_h"] = g.thr.light_from_h;
+    t["light_to_h"] = g.thr.light_to_h;
     t["tank_block"] = g.thr.tank_block;
     t["pump_max_s"] = g.thr.pump_max_s;
     doc["fw"] = FW_VERSION;

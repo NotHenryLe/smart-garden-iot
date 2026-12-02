@@ -168,7 +168,10 @@
           "sharedAttributeNames": [
             "soil_dry",
             "fan_on_c",
+            "fan_full_c",
             "light_low",
+            "light_from_h",
+            "light_to_h",
             "tank_block"
           ],
           "serverAttributeNames": [],
@@ -203,8 +206,8 @@
         "configurationVersion": 0,
         "configuration": {
           "scriptLang": "TBEL",
-          "jsScript": "if (msg.mode != \"auto\" || msg.temperature == null || msg.fan == null) { return false; }\nvar limit = metadata.shared_fan_on_c != null ? parseFloat(metadata.shared_fan_on_c) : 30.0;\nvar desired = msg.temperature > limit ? 100 : 0;\nreturn desired != msg.fan;",
-          "tbelScript": "if (msg.mode != \"auto\" || msg.temperature == null || msg.fan == null) { return false; }\nvar limit = metadata.shared_fan_on_c != null ? parseFloat(metadata.shared_fan_on_c) : 30.0;\nvar desired = msg.temperature > limit ? 100 : 0;\nreturn desired != msg.fan;"
+          "jsScript": "if (msg.mode != \"auto\" || msg.temperature == null || msg.fan == null) { return false; }\nvar half = metadata.shared_fan_on_c != null ? parseFloat(metadata.shared_fan_on_c) : 33.0;\nvar full = metadata.shared_fan_full_c != null ? parseFloat(metadata.shared_fan_full_c) : 35.0;\nvar desired = msg.temperature > full ? 100 : (msg.temperature > half ? 50 : 0);\nreturn desired != msg.fan;",
+          "tbelScript": "if (msg.mode != \"auto\" || msg.temperature == null || msg.fan == null) { return false; }\nvar half = metadata.shared_fan_on_c != null ? parseFloat(metadata.shared_fan_on_c) : 33.0;\nvar full = metadata.shared_fan_full_c != null ? parseFloat(metadata.shared_fan_full_c) : 35.0;\nvar desired = msg.temperature > full ? 100 : (msg.temperature > half ? 50 : 0);\nreturn desired != msg.fan;"
         },
         "additionalInfo": {
           "layoutX": 1240,
@@ -218,8 +221,8 @@
         "configurationVersion": 0,
         "configuration": {
           "scriptLang": "TBEL",
-          "jsScript": "if (msg.mode != \"auto\" || msg.light == null || msg.grow_light == null) { return false; }\nvar low = metadata.shared_light_low != null ? parseInt(metadata.shared_light_low) : 30;\nvar h = (Math.floor(parseDouble(metadata.ts) / 3600000) + 7) % 24;\nvar desired = msg.light < low && h >= 6 && h < 18;\nreturn desired != msg.grow_light;",
-          "tbelScript": "if (msg.mode != \"auto\" || msg.light == null || msg.grow_light == null) { return false; }\nvar low = metadata.shared_light_low != null ? parseInt(metadata.shared_light_low) : 30;\nvar h = (Math.floor(parseDouble(metadata.ts) / 3600000) + 7) % 24;\nvar desired = msg.light < low && h >= 6 && h < 18;\nreturn desired != msg.grow_light;"
+          "jsScript": "if (msg.mode != \"auto\" || msg.light == null || msg.grow_light == null) { return false; }\nvar low = metadata.shared_light_low != null ? parseInt(metadata.shared_light_low) : 30;\nvar fromH = metadata.shared_light_from_h != null ? parseInt(metadata.shared_light_from_h) : 6;\nvar toH = metadata.shared_light_to_h != null ? parseInt(metadata.shared_light_to_h) : 18;\nvar h = (Math.floor(parseDouble(metadata.ts) / 3600000) + 7) % 24;\nvar inHours = fromH <= toH ? (h >= fromH && h < toH) : (h >= fromH || h < toH);\nvar desired = msg.light < low && inHours;\nreturn desired != msg.grow_light;",
+          "tbelScript": "if (msg.mode != \"auto\" || msg.light == null || msg.grow_light == null) { return false; }\nvar low = metadata.shared_light_low != null ? parseInt(metadata.shared_light_low) : 30;\nvar fromH = metadata.shared_light_from_h != null ? parseInt(metadata.shared_light_from_h) : 6;\nvar toH = metadata.shared_light_to_h != null ? parseInt(metadata.shared_light_to_h) : 18;\nvar h = (Math.floor(parseDouble(metadata.ts) / 3600000) + 7) % 24;\nvar inHours = fromH <= toH ? (h >= fromH && h < toH) : (h >= fromH || h < toH);\nvar desired = msg.light < low && inHours;\nreturn desired != msg.grow_light;"
         },
         "additionalInfo": {
           "layoutX": 1240,
@@ -263,8 +266,8 @@
         "configurationVersion": 0,
         "configuration": {
           "scriptLang": "TBEL",
-          "jsScript": "var limit = metadata.shared_fan_on_c != null ? parseFloat(metadata.shared_fan_on_c) : 30.0;\nvar desired = msg.temperature > limit ? 100 : 0;\nreturn {msg: {method: \"setFan\", params: {level: desired}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};",
-          "tbelScript": "var limit = metadata.shared_fan_on_c != null ? parseFloat(metadata.shared_fan_on_c) : 30.0;\nvar desired = msg.temperature > limit ? 100 : 0;\nreturn {msg: {method: \"setFan\", params: {level: desired}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};"
+          "jsScript": "var half = metadata.shared_fan_on_c != null ? parseFloat(metadata.shared_fan_on_c) : 33.0;\nvar full = metadata.shared_fan_full_c != null ? parseFloat(metadata.shared_fan_full_c) : 35.0;\nvar desired = msg.temperature > full ? 100 : (msg.temperature > half ? 50 : 0);\nreturn {msg: {method: \"setFan\", params: {level: desired}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};",
+          "tbelScript": "var half = metadata.shared_fan_on_c != null ? parseFloat(metadata.shared_fan_on_c) : 33.0;\nvar full = metadata.shared_fan_full_c != null ? parseFloat(metadata.shared_fan_full_c) : 35.0;\nvar desired = msg.temperature > full ? 100 : (msg.temperature > half ? 50 : 0);\nreturn {msg: {method: \"setFan\", params: {level: desired}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};"
         },
         "additionalInfo": {
           "layoutX": 1540,
@@ -278,8 +281,8 @@
         "configurationVersion": 0,
         "configuration": {
           "scriptLang": "TBEL",
-          "jsScript": "var low = metadata.shared_light_low != null ? parseInt(metadata.shared_light_low) : 30;\nvar h = (Math.floor(parseDouble(metadata.ts) / 3600000) + 7) % 24;\nvar desired = msg.light < low && h >= 6 && h < 18;\nreturn {msg: {method: \"setGrowLight\", params: {on: desired}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};",
-          "tbelScript": "var low = metadata.shared_light_low != null ? parseInt(metadata.shared_light_low) : 30;\nvar h = (Math.floor(parseDouble(metadata.ts) / 3600000) + 7) % 24;\nvar desired = msg.light < low && h >= 6 && h < 18;\nreturn {msg: {method: \"setGrowLight\", params: {on: desired}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};"
+          "jsScript": "var low = metadata.shared_light_low != null ? parseInt(metadata.shared_light_low) : 30;\nvar fromH = metadata.shared_light_from_h != null ? parseInt(metadata.shared_light_from_h) : 6;\nvar toH = metadata.shared_light_to_h != null ? parseInt(metadata.shared_light_to_h) : 18;\nvar h = (Math.floor(parseDouble(metadata.ts) / 3600000) + 7) % 24;\nvar inHours = fromH <= toH ? (h >= fromH && h < toH) : (h >= fromH || h < toH);\nvar desired = msg.light < low && inHours;\nreturn {msg: {method: \"setGrowLight\", params: {on: desired}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};",
+          "tbelScript": "var low = metadata.shared_light_low != null ? parseInt(metadata.shared_light_low) : 30;\nvar fromH = metadata.shared_light_from_h != null ? parseInt(metadata.shared_light_from_h) : 6;\nvar toH = metadata.shared_light_to_h != null ? parseInt(metadata.shared_light_to_h) : 18;\nvar h = (Math.floor(parseDouble(metadata.ts) / 3600000) + 7) % 24;\nvar inHours = fromH <= toH ? (h >= fromH && h < toH) : (h >= fromH || h < toH);\nvar desired = msg.light < low && inHours;\nreturn {msg: {method: \"setGrowLight\", params: {on: desired}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};"
         },
         "additionalInfo": {
           "layoutX": 1540,

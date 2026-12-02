@@ -330,9 +330,10 @@ Made by Claude (open to change): gateway model with Node A as the only Wi-Fi nod
 Mosquitto in Docker; PlatformIO with Arduino-ESP32 2.0.17 instead of the OhStem core 3.1.3;
 Python gateway with FastAPI; gateway-mediated OTA; OTA as the buffer tier;
 English for code, README and this document. Also (builder-level calls):
-- Default thresholds (editable on the dashboard): soil dry < 35 %, fan on > 30 °C, grow light on
-  < 30 % light, pump blocked < 10 % tank, alarms at > 35 °C and < 15 % tank. Time zone
-  Asia/Ho_Chi_Minh for the day/night rules.
+- Default thresholds (editable on the dashboard): soil dry < 35 %, fan 50 % > 33 °C and 100 %
+  > 35 °C, grow light on < 30 % light between 06:00 and 18:00 (hours editable), pump blocked
+  < 10 % tank, alarms at > 35 °C and < 15 % tank. Time zone Asia/Ho_Chi_Minh for the day/night
+  rules.
 - Demo network: a home router or phone hotspot without client isolation (campus Wi-Fi often
   blocks device-to-device traffic). The router channel is fixed for the demo.
 - Yolo:Bit pin numbers are taken from OhStem's `variants/yolobit/pins_arduino.h`; the ultrasonic
