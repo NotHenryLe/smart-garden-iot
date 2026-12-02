@@ -18,6 +18,9 @@ NAME = "Garden automation"
 OUT = Path(__file__).resolve().parent / "rule_chains" / "garden_automation.json"
 PKG = "org.thingsboard.rule.engine"
 RPC_TYPE = "RPC_CALL_FROM_SERVER_TO_DEVICE"
+# The editor refuses negative positions ("Coordinates not valid." and an empty canvas),
+# so the layout below, drawn around y = 0, is moved down by this much.
+LAYOUT_TOP = 120
 
 # Local hour in Asia/Ho_Chi_Minh (UTC+7, no DST) from the message timestamp.
 HOUR = "var h = (Math.floor(parseDouble(metadata.ts) / 3600000) + 7) % 24;"
@@ -69,7 +72,7 @@ def _node(clazz: str, name: str, config: dict[str, Any], x: int, y: int, version
         "singletonMode": False,
         "configurationVersion": version,
         "configuration": config,
-        "additionalInfo": {"layoutX": x, "layoutY": y},
+        "additionalInfo": {"layoutX": x, "layoutY": y + LAYOUT_TOP},
     }
 
 

@@ -43,3 +43,10 @@ def test_fan_has_two_steps_and_light_uses_configured_hours():
     light = node(rule_chain.build(), "setGrowLight")["configuration"]["tbelScript"]
     assert "shared_light_from_h" in light and "shared_light_to_h" in light
     assert "h >= 6 && h < 18" not in light
+
+
+def test_layout_coordinates_not_negative():
+    # The rule-chain editor refuses negative positions ("Coordinates not valid.") and shows an empty canvas.
+    for n in rule_chain.build()["metadata"]["nodes"]:
+        info = n["additionalInfo"]
+        assert info["layoutX"] >= 0 and info["layoutY"] >= 0, n["name"]
