@@ -1,7 +1,8 @@
 # Evidence index
 
 One row per claimed element. Fill "Evidence" with file names in this folder,
-log excerpts and the demo-video timestamp as each element is finished.
+log excerpts and the demo-video timestamp as each element is finished. The video is
+filmed from [`docs/demo_script.md`](../demo_script.md) (one scene per element).
 
 | Code | Element | Status | Evidence | Video |
 |---|---|---|---|---|
@@ -11,7 +12,7 @@ log excerpts and the demo-video timestamp as each element is finished.
 | T10 | Gateway local UI | pending | | |
 | T11 | Dashboard / templates | 02/12: *Smart Garden* imported by provision.py and rendering on **CoreIOT 4.3.1.9** with live data (sensor cards, flame status, AUTO switch on, fan 100 %, shade 90°, charts, thresholds, Tank low alarm, gateway cards: 2 nodes online, ESP-NOW loss 0 %, firmware 1.0.0, simulated: soil); controls tested end to end on the local ThingsBoard (grow light from the dashboard, Beep -> Node B ACK) | `t11_dashboard_coreiot_2026-12-02_top.png`, `t11_dashboard_coreiot_2026-12-02_bottom.png`, `t11_dashboard_local_2026-12-02.jpg`, `bench_2026-12-02_dashboard_controls.log` | |
 | T12 | RuleChain automation | 02/12 on CoreIOT: AUTO mode, soil 15 % (simulated) and 32.2 °C -> CoreIOT sent setPump {auto:true} and setFan 100, real pump ran 15 s, soil 15 -> 32 %, no second watering within 5 min; same chain verified on the local ThingsBoard by integration tests | `bench_2026-12-02_coreiot_rulechain.log`, `coreiot_diagnose.json` | |
-| T13 | Threshold alerts (email) | pending | | |
+| T13 | Threshold alerts (email) | 02/12 on CoreIOT: Notification center rule "Garden alarms" (trigger Alarm, Web + Email); lighter at Node B's flame sensor -> *Fire detected* CRITICAL at 11:11:40, cleared *Tank low* raised again at 11:11:20; e-mails from Core IoT (sysadmin@coreiot.io) received at 11:12 | `t13_alarms_coreiot_2026-12-02.png`, `t13_email_coreiot_2026-12-02.png` | |
 | T14 | OTA update | pending (buffer) | | |
 | T15 | CoreIOT gateway sync | 02/12: `SG-Gateway` (Is gateway) on CoreIOT with its two child devices created by provision.py; gateway stats (nodes_online 2, msgs, buffer) as telemetry; Node A thresholds read back from CoreIOT shared attributes into the gateway config | `coreiot_diagnose.json`, `bench_2026-12-02_gateway_coreiot.log` | |
 | N07 | Self-hosted ThingsBoard | 02/12: ThingsBoard CE 4.2.1 in Docker on the PC runs the whole stack with the real boards (profiles, alarms, rule chain, dashboard, gateway devices) | `t11_dashboard_local_2026-12-02.jpg`, `bench_2026-12-02_gateway_local.log` | |
