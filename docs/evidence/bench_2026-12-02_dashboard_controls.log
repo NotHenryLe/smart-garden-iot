@@ -1,0 +1,4 @@
+garden/node-a/cmd {"id":11,"method":"setGrowLight","params":true}
+garden/node-a/cmd/resp {"id":11,"ok":true}
+garden/node-b/cmd {"id":12,"method":"buzz","params":200}
+garden/node-b/cmd/resp {"id":12,"ok":true}

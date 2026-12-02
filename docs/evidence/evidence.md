@@ -9,12 +9,12 @@ log excerpts and the demo-video timestamp as each element is finished.
 | T07 | On-device web server | 02/12: `GET /api/state` and `POST /api/sim` answered by Node A at 192.168.1.56 over the LAN; phone screenshot pending | `bench_2026-12-02_e2e_sim_watering.log` | |
 | T08 | PC gateway | 02/12: real Node A + Node B through Mosquitto to the gateway and local ThingsBoard; RuleChain RPCs (setFan, setPump) delivered to Node A | `bench_2026-12-02_gateway_local.log`, `bench_2026-12-02_mqtt_garden.log`, `bench_2026-12-02_e2e_sim_watering.log` | |
 | T10 | Gateway local UI | pending | | |
-| T11 | Dashboard / templates | pending | | |
+| T11 | Dashboard / templates | 02/12 on the local ThingsBoard (same JSON goes to CoreIOT 4.3.1 via provision.py): live values from both boards, AUTO switch read from `mode`, RuleChain fan at 100 %, grow light switched from the dashboard in manual mode (setGrowLight ok), Beep button -> Node B buzz ACK over ESP-NOW, alarm table and threshold editor populated; CoreIOT import pending | `t11_dashboard_local_2026-12-02.jpg`, `bench_2026-12-02_dashboard_controls.log` | |
 | T12 | RuleChain automation | pending | | |
 | T13 | Threshold alerts (email) | pending | | |
 | T14 | OTA update | pending (buffer) | | |
 | T15 | CoreIOT gateway sync | pending | | |
-| N07 | Self-hosted ThingsBoard | pending | | |
+| N07 | Self-hosted ThingsBoard | 02/12: ThingsBoard CE 4.2.1 in Docker on the PC runs the whole stack with the real boards (profiles, alarms, rule chain, dashboard, gateway devices) | `t11_dashboard_local_2026-12-02.jpg`, `bench_2026-12-02_gateway_local.log` | |
 
 ## Bench log (hardware bring-up)
 

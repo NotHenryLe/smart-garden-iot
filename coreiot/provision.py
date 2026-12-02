@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import profiles  # noqa: E402
 
 RULE_CHAIN_FILE = Path(__file__).resolve().parent / "rule_chains" / "garden_automation.json"
+DASHBOARD_FILE = Path(__file__).resolve().parent / "dashboards" / "smart_garden.json"
 
 GATEWAY = ("SG-Gateway", "garden-gateway", True)
 NODE_A = ("SG-NodeA-Controller", "garden-controller", False)
@@ -126,6 +127,24 @@ def import_rule_chain(tb: httpx.Client, chain: dict[str, Any]) -> str:
     return chain_id
 
 
+def import_dashboard(tb: httpx.Client, dashboard: dict[str, Any]) -> str:
+    """Creates the dashboard, or replaces the one with the same title (keeping its id); returns the id."""
+    title = dashboard["title"]
+    r = tb.get("/api/tenant/dashboards", params={"pageSize": 100, "page": 0, "textSearch": title})
+    r.raise_for_status()
+    existing = next((d for d in r.json()["data"] if d["title"] == title), None)
+    body = dict(dashboard)
+    if existing is not None:
+        current = tb.get(f"/api/dashboard/{existing['id']['id']}").json()
+        body["id"] = current["id"]
+        if "version" in current:
+            body["version"] = current["version"]  # optimistic locking on newer ThingsBoard
+    r = tb.post("/api/dashboard", json=body)
+    if r.status_code >= 400:
+        raise RuntimeError(f"dashboard import failed: {r.status_code} {r.text[:500]}")
+    return r.json()["id"]["id"]
+
+
 def set_default_rule_chain(tb: httpx.Client, profile_name: str, chain_id: str) -> None:
     profile = _find_profile(tb, profile_name)
     profile["defaultRuleChainId"] = {"entityType": "RULE_CHAIN", "id": chain_id}
@@ -146,6 +165,7 @@ def provision(tb: httpx.Client) -> dict[str, dict[str, str]]:
     chain_id = import_rule_chain(tb, json.loads(RULE_CHAIN_FILE.read_text(encoding="utf-8")))
     for profile in (NODE_A[1], NODE_B[1]):
         set_default_rule_chain(tb, profile, chain_id)
+    import_dashboard(tb, json.loads(DASHBOARD_FILE.read_text(encoding="utf-8")))
     result: dict[str, dict[str, str]] = {}
     for name, profile, is_gateway in (GATEWAY, NODE_A, NODE_B):
         device_id, token = ensure_device(tb, name, profile, is_gateway)
