@@ -360,6 +360,15 @@ Bench decisions, 01/12 evening (student asked Claude to decide on the cable shor
   report and the demo can declare them. Default: soil + air.
 - Node B firmware targets the Yolo:Bit again (`node_b`); the YoloUNO build is `node_b_uno`.
 
+Bench decisions, 02/12 (desktop):
+- The kit's Yolo:Bit is the ESP32-S3 revision; `node_b` targets it (GPIOs read from the board's
+  own firmware), `node_b_esp32` keeps the classic-ESP32 map. Node B's buzzer is capped at 200 ms
+  and silent at boot (the student found it too loud).
+- RuleChain watering is an *automatic* run: its `setPump` carries `"auto": true`, so Node A's
+  interlock applies the 5-minute minimum interval and reports `pump_ready=false` meanwhile
+  (before, a constantly dry sensor could be watered every ~25 s). People's commands (dashboard,
+  web page, IR) are not limited by the interval.
+
 ## 14. Answered questions (29/11)
 1. CoreIOT account shows: editable Rule chains, OTA updates, Notification center, "Is gateway".
 2. No reference example for T15 was shown; a custom gateway is acceptable.

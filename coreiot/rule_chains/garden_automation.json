@@ -248,8 +248,8 @@
         "configurationVersion": 0,
         "configuration": {
           "scriptLang": "TBEL",
-          "jsScript": "return {msg: {method: \"setPump\", params: {on: true, duration: 15}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};",
-          "tbelScript": "return {msg: {method: \"setPump\", params: {on: true, duration: 15}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};"
+          "jsScript": "return {msg: {method: \"setPump\", params: {on: true, duration: 15, auto: true}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};",
+          "tbelScript": "return {msg: {method: \"setPump\", params: {on: true, duration: 15, auto: true}}, metadata: metadata, msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"};"
         },
         "additionalInfo": {
           "layoutX": 1540,

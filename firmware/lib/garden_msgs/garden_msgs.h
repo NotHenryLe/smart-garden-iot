@@ -13,7 +13,9 @@ namespace gm {
 enum class Method { SET_PUMP, SET_FAN, SET_GROW_LIGHT, SET_MODE, SET_SHADE, BUZZ, GET_STATE };
 
 // Parsed command. Which fields matter depends on the method:
-//   setPump{on, duration=15}  -> on, value = duration (s)
+//   setPump{on, duration=15, auto=false} -> on, value = duration (s), automatic
+//                             (auto: sent by the RuleChain; the interlock's minimum
+//                             interval between automatic runs applies)
 //   setFan{level 0-100}       -> value
 //   setGrowLight{on, color}   -> on, color (0xRRGGBB, default 0xFF00FF)
 //   setMode{mode}             -> mode_auto
@@ -27,6 +29,7 @@ struct Command {
     int32_t value;
     uint32_t color;
     bool mode_auto;
+    bool automatic;  // setPump requested by automation (RuleChain), not by a person
 };
 
 enum class ParseError { OK, BAD_JSON, NO_ID, UNKNOWN_METHOD, BAD_PARAMS };

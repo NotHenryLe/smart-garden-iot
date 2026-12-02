@@ -25,7 +25,10 @@ CmdResult pump_command(const gm::Command& cmd, CmdSource src) {
         set_pump(false);
         return ok();
     }
-    const gl::PumpDeny deny = pump.request_on(now, static_cast<uint16_t>(cmd.value), src == CmdSource::AUTO,
+    // Automatic = Node A's own offline fallback or the RuleChain ("auto":true); both get the
+    // interlock's minimum interval, people (dashboard, web page, IR) do not.
+    const bool automatic = src == CmdSource::AUTO || cmd.automatic;
+    const gl::PumpDeny deny = pump.request_on(now, static_cast<uint16_t>(cmd.value), automatic,
                                               g.a.tank_pct, nodeb_age_ms(now));
     g.a.last_deny = gl::deny_name(deny);
     if (deny != gl::PumpDeny::NONE) {

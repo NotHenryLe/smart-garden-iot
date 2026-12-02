@@ -60,6 +60,17 @@ void test_parse_set_pump() {
     TEST_ASSERT_EQUAL(15, c.value);
 }
 
+void test_parse_set_pump_auto_flag() {
+    gm::Command c;
+    ASSERT_PARSE(gm::ParseError::OK, parse(R"({"id":9,"method":"setPump","params":{"on":true,"duration":15,"auto":true}})", c));
+    TEST_ASSERT_TRUE(c.automatic);
+    ASSERT_PARSE(gm::ParseError::OK, parse(R"({"id":10,"method":"setPump","params":{"on":true,"duration":15}})", c));
+    TEST_ASSERT_FALSE(c.automatic);
+    ASSERT_PARSE(gm::ParseError::OK, parse(R"({"id":11,"method":"setPump","params":true})", c));
+    TEST_ASSERT_FALSE(c.automatic);
+    ASSERT_PARSE(gm::ParseError::BAD_PARAMS, parse(R"({"id":12,"method":"setPump","params":{"on":true,"auto":"yes"}})", c));
+}
+
 void test_parse_set_pump_default_duration() {
     gm::Command c;
     ASSERT_PARSE(gm::ParseError::OK, parse(R"({"id":1,"method":"setPump","params":{"on":true}})", c));
@@ -291,6 +302,7 @@ int main() {
     UNITY_BEGIN();
     RUN_TEST(test_parse_set_pump);
     RUN_TEST(test_parse_set_pump_default_duration);
+    RUN_TEST(test_parse_set_pump_auto_flag);
     RUN_TEST(test_parse_rejects);
     RUN_TEST(test_parse_keeps_id_on_method_or_param_errors);
     RUN_TEST(test_parse_web_command_without_id);

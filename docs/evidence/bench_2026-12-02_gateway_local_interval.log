@@ -1,0 +1,5 @@
+2026-12-02 09:19:39,012 INFO smart_gateway.app: gateway started (target local), local page on port 8080
+2026-12-02 09:19:39,025 INFO smart_gateway.links: local: connected to localhost:1885
+2026-12-02 09:19:39,065 INFO smart_gateway.links: cloud:local: connected to localhost:1884
+WARNING:  Unsupported upgrade request.
+WARNING:  No supported WebSocket library detected. Please use "pip install 'uvicorn[standard]'", or install 'websockets' or 'wsproto' manually.

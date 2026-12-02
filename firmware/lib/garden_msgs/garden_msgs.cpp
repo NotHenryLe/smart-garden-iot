@@ -71,6 +71,10 @@ bool parse_params(Method m, JsonVariantConst p, Command& c) {
             }
             if (!p.is<JsonObjectConst>() || !p["on"].is<bool>()) return false;
             c.on = p["on"].as<bool>();
+            if (!p["auto"].isNull()) {
+                if (!p["auto"].is<bool>()) return false;
+                c.automatic = p["auto"].as<bool>();
+            }
             if (!p["duration"].isNull()) return int_in_range(p["duration"], 1, MAX_PUMP_REQUEST_S, c.value);
             return true;
         case Method::SET_FAN:

@@ -115,7 +115,7 @@ def build() -> dict[str, Any]:
         _node("filter.TbJsFilterNode", "Grow light state wrong?", _script(LIGHT_FILTER), 1240, 120),
         _node("filter.TbJsFilterNode", "Motion at night?", _script(NIGHT_FILTER), 1240, 220),
         # 14..17: commands
-        _node("transform.TbTransformMsgNode", "setPump 15 s", _script(_rpc("setPump", "{on: true, duration: 15}")),
+        _node("transform.TbTransformMsgNode", "setPump 15 s", _script(_rpc("setPump", "{on: true, duration: 15, auto: true}")),
               1540, -80),
         _node("transform.TbTransformMsgNode", "setFan", _script(_rpc("setFan", "{level: desired}", FAN_DESIRED)),
               1540, 20),

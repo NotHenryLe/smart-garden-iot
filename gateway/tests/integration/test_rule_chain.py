@@ -45,7 +45,7 @@ def test_auto_watering_when_soil_dry(stack):
     sim = make_sim()
     sim.force_a["soil"] = 20
     assert wait_for(lambda: sent(sim, "node-a", "setPump"), 20), "no setPump from the rule chain"
-    assert sent(sim, "node-a", "setPump")[0] == {"on": True, "duration": 15}
+    assert sent(sim, "node-a", "setPump")[0] == {"on": True, "duration": 15, "auto": True}
 
 
 def test_manual_mode_never_waters(stack):
