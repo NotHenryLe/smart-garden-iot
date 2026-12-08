@@ -12,6 +12,16 @@ from .app import GatewayApp
 from .config import ConfigError
 
 
+def setup_logging(verbose: bool) -> None:
+    logging.basicConfig(
+        level=logging.DEBUG if verbose else logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    # httpx logs every request URL at INFO, and CoreIOT's device API puts the device token in
+    # the URL (OTA download: /api/v1/<token>/firmware). Only its warnings are shown.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="smart_gateway", description="Smart-garden IoT gateway")
     parser.add_argument("--config", type=Path, default=None, help="config.yaml (default: gateway/config.yaml)")
@@ -20,10 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args(argv)
 
-    logging.basicConfig(
-        level=logging.DEBUG if args.verbose else logging.INFO,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    )
+    setup_logging(args.verbose)
     try:
         app = GatewayApp.from_files(args.config, args.env_file, args.target)
     except ConfigError as exc:
