@@ -19,6 +19,8 @@ from .store import EventLog, TelemetryBuffer
 
 THRESHOLD_KEYS = ("soil_dry", "fan_on_c", "fan_full_c", "light_low", "light_from_h", "light_to_h", "tank_block",
                   "pump_max_s", "auto_min_interval_s")
+# Shared attributes ThingsBoard sets when an OTA package is assigned to the device.
+FW_KEYS = ("fw_title", "fw_version", "fw_size", "fw_checksum", "fw_checksum_algorithm")
 GATEWAY_CONFIG_KEYS = ("report_interval_s",)
 FLUSH_BATCH = 100
 
@@ -137,7 +139,7 @@ class Router:
     def _request_node_a_config(self) -> None:
         device = self.cfg.device_of("node-a")
         if device:
-            self._send_cloud(tb_api.attr_request(next(self._attr_req_ids), device, THRESHOLD_KEYS))
+            self._send_cloud(tb_api.attr_request(next(self._attr_req_ids), device, THRESHOLD_KEYS + FW_KEYS))
 
     def _merge_node_a_config(self, values: dict[str, Any]) -> None:
         if values:
@@ -266,16 +268,18 @@ class Router:
         )
         self._send_local(local_api.cmd(node, cmd_id, rpc.method, rpc.params))
 
-    def _on_attr_update(self, update: tb_api.AttrUpdate) -> None:
-        fw = {k: v for k, v in update.values.items() if k.startswith("fw_")}
+    def _shared_attributes(self, device: str, values: dict[str, Any]) -> None:
+        fw = {k: v for k, v in values.items() if k.startswith("fw_")}
         if fw and self.ota_hook:
-            self.ota_hook(update.device, fw)
-        if update.device == self.cfg.device_of("node-a"):
-            self._merge_node_a_config({k: v for k, v in update.values.items() if k in THRESHOLD_KEYS})
+            self.ota_hook(device, fw)
+        if device == self.cfg.device_of("node-a"):
+            self._merge_node_a_config({k: v for k, v in values.items() if k in THRESHOLD_KEYS})
+
+    def _on_attr_update(self, update: tb_api.AttrUpdate) -> None:
+        self._shared_attributes(update.device, update.values)
 
     def _on_attr_response(self, resp: tb_api.AttrResponse) -> None:
-        if resp.device == self.cfg.device_of("node-a"):
-            self._merge_node_a_config({k: v for k, v in resp.values.items() if k in THRESHOLD_KEYS})
+        self._shared_attributes(resp.device, resp.values)
 
     def _on_gateway_attributes(self, body: Any) -> None:
         if isinstance(body, dict):
@@ -380,9 +384,22 @@ class Router:
         return cmd_id
 
     def report_device_telemetry(self, device: str, values: dict[str, Any]) -> None:
+        """Telemetry produced by the gateway for a device (OTA progress); also shown locally."""
         with self._lock:
+            node = self.cfg.node_of(device)
+            if node is not None:
+                self._nodes[node].telemetry.update(values)
             self._point(device, self._now_ms(), dict(values))
         self._notify()
+
+    def log_event(self, kind: str, device: str, message: str) -> None:
+        with self._lock:
+            self._event(kind, device, message)
+
+    @property
+    def lock(self) -> threading.RLock:
+        """The router's lock; the OTA manager shares it so the two never deadlock."""
+        return self._lock
 
     def publish_local(self, msg: tb_api.Msg) -> bool:
         with self._lock:

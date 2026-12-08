@@ -162,9 +162,10 @@ function render(s) {
   );
   const a = s.nodes["node-a"] || {};
   const fw = (a.status || {}).fw;
-  const fwState = (a.telemetry || {}).fw_state;
-  document.getElementById("ota").textContent =
-    `Node A firmware: ${fw || "unknown"}${fwState ? ` — OTA: ${fwState}` : ""}`;
+  const t = a.telemetry || {};
+  const fwState = t.fw_state ? ` — OTA: ${t.fw_state}` : "";
+  const fwError = t.fw_state === "FAILED" && t.fw_error ? ` (${t.fw_error})` : "";
+  document.getElementById("ota").textContent = `Node A firmware: ${fw || "unknown"}${fwState}${fwError}`;
 }
 async function loadEvents() {
   const r = await fetch("/api/events?limit=30");

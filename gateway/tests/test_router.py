@@ -263,6 +263,17 @@ def test_fw_attributes_go_to_ota_hook(online_router, local):
     assert local.last("garden/node-a/config") == {"soil_dry": 31}
 
 
+def test_attribute_response_fw_keys_go_to_ota_hook(online_router, local, cloud):
+    seen = []
+    online_router.ota_hook = lambda device, attrs: seen.append((device, attrs))
+    online_router.on_cloud_connected()
+    req = cloud.last("v1/gateway/attributes/request")
+    body = {"id": req["id"], "device": A, "values": {"soil_dry": 33, "fw_title": "garden-node-a", "fw_version": "1.2.0"}}
+    online_router.on_cloud_message("v1/gateway/attributes/response", json.dumps(body).encode())
+    assert seen == [(A, {"fw_title": "garden-node-a", "fw_version": "1.2.0"})]
+    assert local.last("garden/node-a/config") == {"soil_dry": 33}
+
+
 def test_connect_requests_shared_attributes(router, cloud):
     feed(router)
     router.on_cloud_connected()
@@ -271,7 +282,8 @@ def test_connect_requests_shared_attributes(router, cloud):
     req = cloud.last("v1/gateway/attributes/request")
     assert req["device"] == A
     assert set(req["keys"]) == {"soil_dry", "fan_on_c", "fan_full_c", "light_low", "light_from_h", "light_to_h",
-                                "tank_block", "pump_max_s", "auto_min_interval_s"}
+                                "tank_block", "pump_max_s", "auto_min_interval_s",
+                                "fw_title", "fw_version", "fw_size", "fw_checksum", "fw_checksum_algorithm"}
     assert cloud.last("v1/devices/me/attributes") == {"devices": [A], "target": "local", "gateway_version": "1.0.0"}
 
 
@@ -316,6 +328,20 @@ def test_fw_state_goes_to_hook(online_router):
 def test_report_device_telemetry(online_router, cloud, clock):
     online_router.report_device_telemetry(A, {"fw_state": "DOWNLOADING"})
     assert cloud.last("v1/gateway/telemetry") == {A: [{"ts": int(clock() * 1000), "values": {"fw_state": "DOWNLOADING"}}]}
+
+
+def test_reported_telemetry_shows_on_local_page(online_router):
+    seen = []
+    online_router.add_listener(seen.append)
+    online_router.report_device_telemetry(A, {"fw_state": "VERIFIED"})
+    assert online_router.snapshot()["nodes"]["node-a"]["telemetry"]["fw_state"] == "VERIFIED"
+    assert seen[-1]["nodes"]["node-a"]["telemetry"]["fw_state"] == "VERIFIED"
+
+
+def test_log_event_is_public(online_router, events):
+    online_router.log_event("ota", A, "VERIFIED garden-node-a 1.2.0")
+    assert events.recent(1)[0].kind == "ota"
+    assert events.recent(1)[0].message == "VERIFIED garden-node-a 1.2.0"
 
 
 def test_listeners_receive_snapshots(online_router):

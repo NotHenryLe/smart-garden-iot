@@ -14,6 +14,7 @@ from dotenv import dotenv_values
 from . import local_api, tb_api
 from .config import GatewayConfig, load_config
 from .links import MqttLink
+from .ota import OtaManager
 from .router import Router
 from .store import EventLog, TelemetryBuffer
 from .web import create_app
@@ -58,6 +59,7 @@ class GatewayApp:
         )
         self.router = Router(cfg, self.local, self.cloud, self.buffer, self.events)
         cfg.fw_dir.mkdir(parents=True, exist_ok=True)
+        self.ota = OtaManager(self.router, cfg)
         self.web = create_app(self.router, self.events, cfg.fw_dir)
         self._server = uvicorn.Server(uvicorn.Config(self.web, host="0.0.0.0", port=cfg.http_port, log_level="warning"))
         self._stop = threading.Event()
@@ -85,6 +87,7 @@ class GatewayApp:
         while not self._stop.wait(TICK_S):
             try:
                 self.router.tick()
+                self.ota.tick()
             except Exception:
                 log.exception("router tick failed")
 
