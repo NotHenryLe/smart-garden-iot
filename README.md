@@ -19,6 +19,7 @@ ThingsBoard CE.
 | T11 | Device profiles and dashboard template | `coreiot/profiles.py`, `coreiot/dashboards/smart_garden.json` |
 | T12 | RuleChain automation | `coreiot/rule_chains/garden_automation.json` |
 | T13 | Alarms and e-mail notifications | `coreiot/profiles.py`, [coreiot/README.md](coreiot/README.md#e-mail-alerts-t13) |
+| T14 | OTA firmware update through the gateway | `gateway/smart_gateway/ota.py`, `firmware/src/node_a/ota_client.cpp` |
 | T15 | CoreIOT gateway synchronised with the local gateway | `gateway/smart_gateway/router.py`, `tb_api.py` |
 | N07 | Self-hosted ThingsBoard | `infra/docker-compose.yml` |
 
@@ -190,6 +191,32 @@ Use `--target local` for the self-hosted ThingsBoard.
   `sim off`. Simulated inputs are always listed in the `sim` telemetry key and on the
   dashboard card *Simulated (Node A)*.
 
+### Firmware update over the air (T14)
+
+Node A flashed over USB runs 1.1.0. To update it from CoreIOT:
+
+1. Build the new image (the `node_a_next` environment is the same firmware as 1.2.0):
+
+   ```powershell
+   pio run -d firmware -e node_a_next
+   ```
+
+2. CoreIOT → *Advanced features* → *OTA updates* → **+**: title `garden-node-a`,
+   version `1.2.0`, device profile `garden-controller`, upload
+   `firmware/.pio/build/node_a_next/firmware.bin`, checksum algorithm SHA-256 (leave the
+   checksum empty so CoreIOT computes it).
+3. *Entities* → *Devices* → `SG-NodeA-Controller` → edit → *Assigned firmware*
+   `garden-node-a 1.2.0` → save. The gateway must be running.
+4. Watch the progress on the gateway page (*Node A firmware … OTA: …*) and in the
+   device's latest telemetry: `DOWNLOADING`, `DOWNLOADED`, `VERIFIED`, `UPDATING`,
+   `UPDATED`. Node A's LCD shows *OTA 1.2.0 nn %* and the board restarts on 1.2.0.
+
+A failed update (`FAILED`, reason in `fw_error`) leaves Node A on its old firmware. A new
+firmware that cannot connect to the broker within 2 minutes is rolled back by Node A
+itself; `pio run -d firmware -e node_a_broken` builds such a 1.2.1 image to show it.
+Assigning the same package again does not restart a failed update: assign another
+version, or restart the gateway.
+
 ## 6. Tests
 
 ```powershell
@@ -217,6 +244,7 @@ $env:RUN_INTEGRATION="1"; gateway\.venv\Scripts\python.exe -m pytest gateway/tes
 | Fan or grow light switch back right after a manual command | Node A is in AUTO mode and the rule chain corrects the state; switch to MANUAL |
 | The pump does not start | See *Last refusal* on Node A's page: `tank_low`, `tank_unknown`, `node_b_stale` or `too_soon` (5-min interval) |
 | No e-mail for an alarm | Check the Notification center rule and the Spam folder |
+| OTA stops at `VERIFIED` | Node A is offline or cannot reach port 8080 on the PC: check the firewall rule for 8080 and `public_host` in `config.yaml` |
 
 ## 8. Credits
 

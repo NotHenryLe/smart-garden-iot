@@ -41,6 +41,7 @@ same configuration also runs on a ThingsBoard CE server deployed on the PC.
 | T11 | Templates and dashboard | Three device profiles and the *Smart Garden* dashboard whose aliases select devices by profile |
 | T12 | RuleChain smart features | *Garden automation* chain: watering, two-step fan, grow light within configurable hours, night-motion buzzer |
 | T13 | Threshold alerts | Six alarm types and a Notification center rule that sends web and e-mail notifications |
+| T14 | OTA firmware update | A package assigned on CoreIOT is downloaded and verified by the gateway, then installed by Node A from the LAN; every step is reported in `fw_state` |
 | T15 | CoreIOT gateway synced with the local gateway | `SG-Gateway` ("Is gateway") with its two child devices, mirrored online state, gateway statistics and thresholds flowing down to Node A |
 | N07 | Self-hosted ThingsBoard | ThingsBoard CE 4.2.1 in Docker on the PC runs the identical configuration |
 
@@ -118,6 +119,7 @@ Node A's own page (LAN) or, at the pot, the LCD and the IR remote.
 | F15 | Alarms and notifications: *High temperature*, *Tank low*, *Fire detected*, *Poor air*, *Night motion*, *Node offline*, delivered as web and e-mail notifications | CoreIOT | T13 |
 | F16 | ThingsBoard CE in Docker on the PC with the same profiles, rule chain and dashboard; the gateway switches between CoreIOT and it with `--target` | PC | N07 |
 | F17 | Simulation of selected inputs (soil, light, tank, flame, air) switchable from the serial console or Node A's page, always declared in the `sim` telemetry key | Node A | — |
+| F18 | Firmware update over the air: an OTA package assigned to `SG-NodeA-Controller` on CoreIOT reaches Node A through the gateway, which checks its size and checksum; Node A turns its outputs off, installs it with an MD5 check and restarts; a new image that cannot reach the broker within 2 min is rolled back; progress and errors are reported as `fw_state` / `fw_error` | Node A, Gateway, CoreIOT | T14 |
 
 ## 3. Devices and wiring
 
@@ -179,10 +181,12 @@ Mosquitto runs in Docker on the PC (host port 1885). Node A publishes for both n
 | `garden/node-a/telemetry` | A → gateway | `{"ts":1796182661438,"temperature":32.2,"humidity":63,"light":62,"soil":15,"tank_pct":80,"pump":false,"pump_ready":true,"fan":0,"grow_light":false,"mode":"auto","rssi":-33,"sim":"soil"}` |
 | `garden/node-b/telemetry` | A → gateway | `{"tank_pct":9,"tank_cm":251.2,"motion":false,"motion_count":129,"shade":0,"espnow_loss_pct":0,"espnow_rx":292,"espnow_lost":0,"flame":false,"flame_raw":4095,"air_ratio":1,"sim":"tank,air"}` |
 | `garden/<node>/event` | A → gateway | `{"type":"motion"}`, `{"type":"flame"}`, `{"type":"interlock","reason":"tank_low"}` |
-| `garden/<node>/status` | A → gateway (retained, last will) | `{"online":true,"fw":"1.0.0","fw_title":"garden-node-a","ip":"192.168.1.67"}` |
+| `garden/<node>/status` | A → gateway (retained, last will) | `{"online":true,"fw":"1.1.0","fw_title":"garden-node-a","ip":"192.168.1.67"}` |
 | `garden/<node>/cmd` | gateway → A | `{"id":17,"method":"setPump","params":{"on":true,"duration":15}}` |
 | `garden/<node>/cmd/resp` | A → gateway | `{"id":17,"ok":true}` or `{"id":17,"ok":false,"error":"tank_low"}` |
 | `garden/node-a/config` | gateway → A (retained) | `{"soil_dry":35,"fan_on_c":33,"fan_full_c":35,"light_low":30,"light_from_h":6,"light_to_h":18,"tank_block":10,...}` |
+| `garden/node-a/ota` | gateway → A | `{"url":"http://192.168.1.79:8080/fw/garden-node-a-1.2.0.bin","version":"1.2.0","md5":"<32 hex digits>"}` |
+| `garden/node-a/fw_state` | A → gateway | `{"fw_state":"UPDATING"}` or `{"fw_state":"FAILED","fw_error":"Verify Bin Header Failed"}` |
 
 RPC methods: `setPump {on, duration, auto}`, `setFan {level}`, `setGrowLight {on}`,
 `setMode {mode}`, and, forwarded to Node B over ESP-NOW, `setShade {angle}` and
@@ -210,6 +214,45 @@ Gateway MQTT API with its access token:
 When the cloud link is down, telemetry is written to SQLite with its original timestamps
 and replayed oldest-first after the reconnection.
 
+### 4.4 Firmware update over the air — T14
+
+Node A has no CoreIOT token and may have no Internet access, so the gateway carries the
+update:
+
+1. On CoreIOT an OTA package (title `garden-node-a`, the firmware's `FW_TITLE`) is
+   assigned to `SG-NodeA-Controller` or to its profile. ThingsBoard sets the shared
+   attributes `fw_title`, `fw_version`, `fw_size`, `fw_checksum` and
+   `fw_checksum_algorithm`; the gateway receives them on `v1/gateway/attributes` (or in the
+   attribute response it requests at every connection).
+2. The gateway reports `DOWNLOADING`, downloads the image from
+   `/api/v1/<Node A token>/firmware?title=…&version=…`, checks the size and the checksum
+   (MD5, SHA-256/384/512 or CRC32), stores it in `gateway/fw/` and reports `DOWNLOADED`
+   and `VERIFIED`. A mismatch ends in `FAILED` and nothing reaches Node A.
+3. Once Node A's status (version, IP) is known, the gateway publishes
+   `garden/node-a/ota` with the LAN URL of the file and its MD5. The file server sends the
+   MD5 again in an `x-MD5` header.
+4. Node A turns the pump, fan and grow light off, shows the progress on the LCD, reports
+   `UPDATING` and writes the image to the other OTA slot with `HTTPUpdate`, which checks
+   the image header and the MD5. It then restarts, or reports `FAILED` with the reason and
+   carries on with the old firmware.
+5. The new image boots on probation (ESP-IDF app rollback, enabled in the core's
+   bootloader): Node A confirms it as soon as it connects to the broker. If it has not
+   connected within 120 s, or resets before that, the previous image is restored.
+6. After the restart Node A's status carries the new version: the gateway sends
+   `current_fw_version` and `UPDATED`. If Node A comes back on the old version (failed
+   download or rollback), or says nothing for 180 s, the gateway reports `FAILED`.
+
+An order is sent again when Node A reconnects without having started (at most three
+times). Error texts never contain the download URL, which holds the device token.
+
+Tested on 08/12 against the local ThingsBoard with the real Node A:
+
+| Case | Result |
+|---|---|
+| 1.1.0 → 1.2.0 (921 KB) | `UPDATED` 10–11 s after the assignment (2 runs): download and flash 6.3 s, restart 0.6 s, Wi-Fi + MQTT and confirmation 3.5 s |
+| Package that is not an ESP32 image | `FAILED` (*Verify Bin Header Failed*) 1.2 s after the assignment; Node A kept running 1.2.0 |
+| 1.2.1 built without networking (`node_a_broken`) | Rolled back to 1.2.0 exactly 120 s after booting it; `FAILED` (*Node A came back on 1.2.0 instead of 1.2.1*) at 131 s |
+
 ## 5. Components
 
 ### 5.1 Firmware (PlatformIO, Arduino-ESP32 2.0.17)
@@ -227,6 +270,11 @@ and replayed oldest-first after the reconnection.
   chain itself until the link returns.
 - The web page is one HTML/JS file stored in flash; it uses `/api/state`, `/api/cmd` and
   `/api/sim`.
+- OTA (`ota_client.cpp`): the MQTT callback only stores a valid order; the main loop runs
+  it with the core's `HTTPUpdate` on the 16 MB flash's two 6.25 MB app slots, and
+  `ota_poll()` confirms or rolls back a new image (`gl::ota_probation()`). The
+  `node_a_next` environment builds the same firmware as version 1.2.0 for the demo, and
+  `node_a_broken` a 1.2.1 without networking to show the rollback.
 
 ### 5.2 PC gateway (Python ≥ 3.12)
 
@@ -236,6 +284,8 @@ and replayed oldest-first after the reconnection.
   `--target coreiot|local` chooses CoreIOT or the self-hosted ThingsBoard.
 - The local page receives live values through server-sent events; its buttons publish
   the same `cmd` messages as CoreIOT RPCs.
+- `ota.py` runs the OTA steps of section 4.4; the download runs in its own thread and
+  `/fw/<file>` serves the verified image to Node A.
 - `infra/docker-compose.yml` runs Mosquitto (always) and ThingsBoard CE 4.2.1 (profile
   `local-tb`, web 9090, device MQTT 1884).
 
