@@ -234,4 +234,45 @@ bool apply_config(const char* json, size_t len, gl::Thresholds& thr, uint16_t& r
     return true;
 }
 
+namespace {
+
+// Copies a non-empty string field that fits in `cap` (with its terminator).
+bool copy_field(JsonVariantConst v, char* out, size_t cap) {
+    const char* s = v.as<const char*>();
+    if (s == nullptr) return false;
+    const size_t n = strlen(s);
+    if (n == 0 || n >= cap) return false;
+    memcpy(out, s, n + 1);
+    return true;
+}
+
+bool is_md5(const char* s) {
+    if (strlen(s) != 32) return false;
+    for (const char* p = s; *p; ++p) {
+        const char c = *p;
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))) return false;
+    }
+    return true;
+}
+
+}  // namespace
+
+bool parse_ota_request(const char* json, size_t len, OtaRequest& out) {
+    JsonDocument doc;
+    if (deserializeJson(doc, json, len) || !doc.is<JsonObjectConst>()) return false;
+    OtaRequest r{};
+    if (!copy_field(doc["url"], r.url, sizeof r.url) || strncmp(r.url, "http://", 7) != 0) return false;
+    if (!copy_field(doc["version"], r.version, sizeof r.version)) return false;
+    if (!copy_field(doc["md5"], r.md5, sizeof r.md5) || !is_md5(r.md5)) return false;
+    out = r;
+    return true;
+}
+
+size_t build_fw_state(const char* state, const char* error, char* out, size_t cap) {
+    JsonDocument doc;
+    doc["fw_state"] = state;
+    if (error != nullptr) doc["fw_error"] = error;
+    return finish(doc, out, cap);
+}
+
 }  // namespace gm

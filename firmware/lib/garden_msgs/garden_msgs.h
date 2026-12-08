@@ -84,4 +84,22 @@ size_t build_cmd_response(uint32_t id, bool ok, const char* error, char* out, si
 // out-of-range values are skipped key by key. Returns false only for invalid JSON.
 bool apply_config(const char* json, size_t len, gl::Thresholds& thr, uint16_t& report_interval_s);
 
+// OTA order from the gateway (garden/node-a/ota):
+//   {"url":"http://<pc>:8080/fw/<file>.bin","version":"1.2.0","md5":"<32 hex digits>"}
+// The gateway has already downloaded the package from CoreIOT and verified its checksum;
+// its file server also sends the MD5 in an x-MD5 header, which HTTPUpdate checks.
+struct OtaRequest {
+    char url[192];
+    char version[24];
+    char md5[33];
+};
+
+// Returns false for invalid JSON, a URL that is not plain http://, an empty version,
+// a malformed MD5 or a field too long for its buffer.
+bool parse_ota_request(const char* json, size_t len, OtaRequest& out);
+
+// garden/node-a/fw_state: {"fw_state":"UPDATING"} or {"fw_state":"FAILED","fw_error":"..."}.
+// Returns the JSON length, or 0 if `cap` is too small.
+size_t build_fw_state(const char* state, const char* error, char* out, size_t cap);
+
 }  // namespace gm

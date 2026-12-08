@@ -5,8 +5,12 @@
 #include <stdint.h>
 
 // Firmware identity. FW_TITLE must equal the title of the OTA package on CoreIOT.
+// FW_VERSION can be overridden from platformio.ini (env node_a_next builds the
+// OTA demo package one version up without touching this file).
 #define FW_TITLE "garden-node-a"
-#define FW_VERSION "1.0.0"
+#ifndef FW_VERSION
+#define FW_VERSION "1.1.0"
+#endif
 
 // Hardware variants, confirmed on the bench.
 #define USB_SWITCH_ACTIVE_HIGH 1  // USB switch channel turns on with a HIGH level

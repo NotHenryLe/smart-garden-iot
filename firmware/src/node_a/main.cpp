@@ -8,6 +8,7 @@
 #include "espnow_hub.h"
 #include "local_ui.h"
 #include "net.h"
+#include "ota_client.h"
 #include "sensors.h"
 #include "state.h"
 #include "web_ui.h"
@@ -197,6 +198,7 @@ void loop() {
     g.a.pump_ready = pump.ready(now, g.a.tank_pct, nodeb_age_ms(now));
     on_ir_key(local_ui_poll(now));
     net_poll(now);
+    ota_poll();
     hub_poll(now);
     web_poll();
     local_fallback(now);

@@ -63,6 +63,11 @@ void local_ui_begin() {
     IrReceiver.begin(pins::IR_RX, DISABLE_LED_FEEDBACK);
 }
 
+void local_ui_show(const char* line0, const char* line1) {
+    print_line(0, line0);
+    print_line(1, line1);
+}
+
 void local_ui_next_page() {
     page = (page + 1) % PAGE_COUNT;
     render();

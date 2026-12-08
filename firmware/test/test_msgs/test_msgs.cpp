@@ -1,4 +1,5 @@
 #include <ArduinoJson.h>
+#include <stdio.h>
 #include <string.h>
 #include <unity.h>
 
@@ -316,6 +317,50 @@ void test_apply_config_fan_steps_and_light_hours() {
     TEST_ASSERT_EQUAL(24, t.light_to_h);
 }
 
+static bool parse_ota(const char* j, gm::OtaRequest& r) { return gm::parse_ota_request(j, strlen(j), r); }
+
+void test_parse_ota_request() {
+    gm::OtaRequest r{};
+    const char* j = R"({"url":"http://192.168.1.66:8080/fw/garden-node-a-1.2.0.bin","version":"1.2.0",)"
+                    R"("md5":"0123456789abcdef0123456789ABCDEF"})";
+    TEST_ASSERT_TRUE(parse_ota(j, r));
+    TEST_ASSERT_EQUAL_STRING("http://192.168.1.66:8080/fw/garden-node-a-1.2.0.bin", r.url);
+    TEST_ASSERT_EQUAL_STRING("1.2.0", r.version);
+    TEST_ASSERT_EQUAL_STRING("0123456789abcdef0123456789ABCDEF", r.md5);
+}
+
+void test_parse_ota_request_rejects_bad_fields() {
+    gm::OtaRequest r{};
+    const char* md5 = "0123456789abcdef0123456789abcdef";
+    char j[400];
+    // Only plain HTTP from the gateway's file server is accepted.
+    snprintf(j, sizeof j, R"({"url":"https://x/fw/a.bin","version":"1.2.0","md5":"%s"})", md5);
+    TEST_ASSERT_FALSE(parse_ota(j, r));
+    snprintf(j, sizeof j, R"({"version":"1.2.0","md5":"%s"})", md5);
+    TEST_ASSERT_FALSE(parse_ota(j, r));
+    snprintf(j, sizeof j, R"({"url":"http://x/fw/a.bin","version":"","md5":"%s"})", md5);
+    TEST_ASSERT_FALSE(parse_ota(j, r));
+    TEST_ASSERT_FALSE(parse_ota(R"({"url":"http://x/fw/a.bin","version":"1.2.0","md5":"0123"})", r));
+    TEST_ASSERT_FALSE(parse_ota(R"({"url":"http://x/fw/a.bin","version":"1.2.0","md5":"0123456789abcdef0123456789abcdeg"})", r));
+    // Too long for the buffers.
+    char longurl[260];
+    memset(longurl, 'a', sizeof longurl - 1);
+    longurl[sizeof longurl - 1] = '\0';
+    snprintf(j, sizeof j, R"({"url":"http://%s","version":"1.2.0","md5":"%s"})", longurl, md5);
+    TEST_ASSERT_FALSE(parse_ota(j, r));
+    TEST_ASSERT_FALSE(parse_ota("{bad", r));
+}
+
+void test_build_fw_state() {
+    char out[128];
+    size_t n = gm::build_fw_state("UPDATING", nullptr, out, sizeof out);
+    TEST_ASSERT_EQUAL_STRING(R"({"fw_state":"UPDATING"})", out);
+    TEST_ASSERT_EQUAL(strlen(out), n);
+    gm::build_fw_state("FAILED", "Wrong \"MD5\"", out, sizeof out);
+    TEST_ASSERT_EQUAL_STRING(R"({"fw_state":"FAILED","fw_error":"Wrong \"MD5\""})", out);
+    TEST_ASSERT_EQUAL(0, gm::build_fw_state("FAILED", "x", out, 8));
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_parse_set_pump);
@@ -339,5 +384,8 @@ int main() {
     RUN_TEST(test_cmd_response_error);
     RUN_TEST(test_apply_config_partial);
     RUN_TEST(test_apply_config_fan_steps_and_light_hours);
+    RUN_TEST(test_parse_ota_request);
+    RUN_TEST(test_parse_ota_request_rejects_bad_fields);
+    RUN_TEST(test_build_fw_state);
     return UNITY_END();
 }

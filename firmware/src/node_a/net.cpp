@@ -7,6 +7,7 @@
 
 #include "actuators.h"
 #include "commands.h"
+#include "ota_client.h"
 #include "secrets.h"
 #include "state.h"
 
@@ -45,7 +46,10 @@ void on_message(char* topic, byte* payload, unsigned int len) {
         if (gm::apply_config(json, len, g.thr, g.report_interval_s)) pump.set_thresholds(g.thr);
         return;
     }
-    if (strcmp(topic, T_OTA) == 0) return;  // handled from Task 20
+    if (strcmp(topic, T_OTA) == 0) {
+        ota_request(json, len);
+        return;
+    }
     const bool for_b = strcmp(topic, T_CMD_B) == 0;
     if (!for_b && strcmp(topic, T_CMD_A) != 0) return;
     gm::Command cmd{};
