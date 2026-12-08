@@ -1,4 +1,4 @@
-"""Rule chain automation on the local ThingsBoard (Task 17, T12).
+"""Rule chain automation on the local ThingsBoard (T12).
 
 Run with:  RUN_INTEGRATION=1 pytest gateway/tests/integration/test_rule_chain.py -q
 """

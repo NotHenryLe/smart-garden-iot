@@ -1,4 +1,4 @@
-"""Device-profile alarm rules on the local ThingsBoard (Task 16).
+"""Device-profile alarm rules on the local ThingsBoard (T13).
 
 Run with:  RUN_INTEGRATION=1 pytest gateway/tests/integration -q
 """

@@ -1,4 +1,4 @@
-"""provision.py imports the Smart Garden dashboard (Task 18) and stays idempotent.
+"""provision.py imports the Smart Garden dashboard (T11) and stays idempotent.
 
 Run with:  RUN_INTEGRATION=1 pytest gateway/tests/integration/test_dashboard_import.py -q
 """

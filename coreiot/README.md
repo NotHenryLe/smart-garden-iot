@@ -74,9 +74,9 @@ Type the names exactly as below (case and spaces matter) when the rule asks for 
 
 ### Check that it works
 
-- **Without waiting:** the real tank reads 0 %, so *Tank low* is always active. Clear it in the
-  dashboard's alarm table (✕): the profile raises it again within one report (5 s) → a new
-  *Created* alarm → web notification (bell icon) and an e-mail.
+- **Without waiting:** type `sim tank 5` in Node A's serial console (or use its page's
+  *Simulation* panel): *Tank low* is raised within one report (5 s) → web notification (bell
+  icon) and an e-mail. `sim tank real` returns to the measured level and clears it.
 - **Real event:** a lighter 15-20 cm from Node B's flame sensor → *Fire detected* (CRITICAL).
 - No e-mail but the bell shows the notification → CoreIOT's mail server did not deliver: look in
   the Spam folder; the web notification remains available in the Notification center.

@@ -40,7 +40,7 @@ void test_roundtrip_telemetry() {
     TEST_ASSERT_EQUAL(3600, out.uptime_s);
 }
 
-// v2 (01/12): Node B on a YoloUNO also reports the flame sensor and the MQ-135.
+// v2: Node B also reports the flame sensor and the MQ-135.
 void test_telemetry_v2_carries_safety_sensors() {
     TEST_ASSERT_EQUAL(2, gp::VERSION);
     TEST_ASSERT_EQUAL(18, sizeof(gp::TelemetryPayload));

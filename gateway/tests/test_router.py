@@ -284,7 +284,7 @@ def test_connect_requests_shared_attributes(router, cloud):
     assert set(req["keys"]) == {"soil_dry", "fan_on_c", "fan_full_c", "light_low", "light_from_h", "light_to_h",
                                 "tank_block", "pump_max_s", "auto_min_interval_s",
                                 "fw_title", "fw_version", "fw_size", "fw_checksum", "fw_checksum_algorithm"}
-    assert cloud.last("v1/devices/me/attributes") == {"devices": [A], "target": "local", "gateway_version": "1.0.0"}
+    assert cloud.last("v1/devices/me/attributes") == {"devices": [A], "target": "local", "gateway_version": "1.1.0"}
 
 
 def test_device_list_attribute_follows_changes(online_router, cloud):

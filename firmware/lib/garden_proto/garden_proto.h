@@ -1,4 +1,4 @@
-// ESP-NOW frame protocol between Node B and Node A (both YoloUNO since 01/12).
+// ESP-NOW frame protocol between Node B (Yolo:Bit) and Node A (YoloUNO).
 // Frame: magic(1) version(1) type(1) seq(2, LE) payload(n) crc16(2, LE).
 // Pure C++ (no Arduino), unit-tested in the native environment.
 // Version 2 added the flame sensor and MQ-135 fields to TelemetryPayload;

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "smart-gateway"
-version = "1.0.0"
+version = "1.1.0"
 description = "Smart-garden IoT gateway: local MQTT <-> CoreIOT (ThingsBoard Gateway API)"
 requires-python = ">=3.12"
 dependencies = [
