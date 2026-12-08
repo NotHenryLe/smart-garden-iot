@@ -23,11 +23,9 @@ ThingsBoard CE.
 | T15 | CoreIOT gateway synchronised with the local gateway | `gateway/smart_gateway/router.py`, `tb_api.py` |
 | N07 | Self-hosted ThingsBoard | `infra/docker-compose.yml` |
 
-The design (architecture, features, wiring, message formats) is in
-[docs/design.md](docs/design.md); the wiring of both nodes is in
-[docs/hardware/wiring.md](docs/hardware/wiring.md).
-
-![CoreIOT dashboard](docs/images/t11_dashboard_coreiot_2026-12-02_top.png)
+The design, the measurements and the evidence for each element are in the project report;
+this README covers installing, configuring and running the code. The wiring is in
+section 3.4.
 
 ## 1. Repository layout
 
@@ -41,14 +39,13 @@ smart-garden-iot/
 │   ├── src/node_b/           Node B: tank & safety node (Yolo:Bit)
 │   └── test/                 unit tests of lib/ (native environment)
 ├── gateway/                  Python IoT gateway
-│   ├── smart_gateway/        router, MQTT links, buffer, local page (static/)
+│   ├── smart_gateway/        router, MQTT links, buffer, OTA manager, local page (static/)
 │   ├── tests/                unit tests; tests/integration runs against ThingsBoard
 │   ├── config.yaml           settings (no secrets)
 │   └── .env.example          device tokens template
 ├── coreiot/                  provision.py, profiles, rule chain and dashboard (JSON), .env.example
 ├── infra/                    Docker Compose: Mosquitto broker, ThingsBoard CE
-├── tools/sim_nodes.py        simulated Node A/B used by the integration tests
-└── docs/                     design, wiring, screenshots
+└── tools/sim_nodes.py        simulated Node A/B used by the integration tests
 ```
 
 ## 2. Requirements
@@ -138,9 +135,35 @@ Copy `firmware/include/secrets.example.h` to `firmware/include/secrets.h` and se
 #define MQTT_PORT 1885
 ```
 
-Wire the modules as in [docs/hardware/wiring.md](docs/hardware/wiring.md). Calibration
-values (soil dry/wet raw points, tank empty/full distances, IR key codes) are in
-`firmware/include/fw_config.h`.
+Wire the modules as below; the GPIO numbers are in `firmware/include/pins_node_a.h` and
+`pins_node_b.h`. Calibration values (soil dry/wet raw points, tank empty/full distances, IR
+key codes) are in `firmware/include/fw_config.h`.
+
+**Node A — YoloUNO**
+
+| Module | Port | GPIO |
+|---|---|---|
+| DHT20 (0x38), LCD 1602 I2C (0x21) | I2C1, I2C2 | SDA 11 / SCL 12 |
+| Light sensor | A1-A0 | 1 |
+| Soil-moisture sensor | A3-A2 | 3 |
+| 4× RGB LED module | D4-D3 | 6 |
+| Mini fan | D6-D5 | 8 (GPIO 9 held LOW) |
+| USB switch, pump on output 1 | D8-D7 | 10 |
+| IR receiver | D10-D9 | 18 |
+
+**Node B — Yolo:Bit on the AIoT expansion board**
+
+| Module | Port | GPIO |
+|---|---|---|
+| Flame sensor | P0 | 1 |
+| PIR | P2 | 4 |
+| Ultrasonic sensor (trigger / echo) | P14.P15 | 21 / 10 |
+| Servo MG90 | P10 servo header | 16 |
+
+Analog sensors must stay on ADC1 pins (GPIO 1–10): ADC2 does not work while Wi-Fi or
+ESP-NOW runs. The pump and the fan draw from Node A's USB supply; if the YoloUNO resets when
+the pump starts, give the USB switch its own 5 V supply. An older Yolo:Bit with a classic
+ESP32 uses other GPIOs: build `node_b_esp32` for it.
 
 ## 4. Build, flash and run
 
