@@ -140,4 +140,10 @@ uint16_t clamp_buzz_ms(int32_t requested_ms, uint16_t max_ms) {
     return requested_ms > max_ms ? max_ms : static_cast<uint16_t>(requested_ms);
 }
 
+OtaCheck ota_probation(bool pending, bool online, uint32_t uptime_ms, uint32_t limit_ms) {
+    if (!pending) return OtaCheck::NONE;
+    if (online) return OtaCheck::CONFIRM;
+    return uptime_ms >= limit_ms ? OtaCheck::ROLLBACK : OtaCheck::NONE;
+}
+
 }  // namespace gl

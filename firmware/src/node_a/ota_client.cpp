@@ -2,6 +2,7 @@
 
 #include <HTTPUpdate.h>
 #include <WiFi.h>
+#include <esp_ota_ops.h>
 
 #include "actuators.h"
 #include "local_ui.h"
@@ -12,10 +13,12 @@ namespace {
 
 constexpr const char* T_FW_STATE = "garden/node-a/fw_state";
 constexpr uint32_t OTA_LED = 0x0000FF;  // blue while updating
+constexpr uint32_t PROBATION_MS = 120000;  // a new image must reach the broker within 2 min
 
 gm::OtaRequest pending{};
 bool has_pending = false;
 int last_percent = -1;
+bool on_probation = false;
 
 void publish_state(const char* state, const char* error) {
     char body[192];
@@ -46,6 +49,22 @@ void on_progress(int done, int total) {
 
 }  // namespace
 
+// The Arduino core marks a new image valid before setup() unless this returns true;
+// Node A confirms it itself in ota_poll().
+extern "C" bool verifyRollbackLater() {
+    return true;
+}
+
+void ota_begin() {
+    esp_ota_img_states_t state;
+    on_probation = esp_ota_get_state_partition(esp_ota_get_running_partition(), &state) == ESP_OK &&
+                   state == ESP_OTA_IMG_PENDING_VERIFY;
+    if (on_probation) {
+        Serial.printf("OTA: %s on probation, rollback in %u s unless the broker is reached\n", FW_VERSION,
+                      PROBATION_MS / 1000);
+    }
+}
+
 void ota_request(const char* json, size_t len) {
     gm::OtaRequest r{};
     if (!gm::parse_ota_request(json, len, r)) {
@@ -60,7 +79,24 @@ void ota_request(const char* json, size_t len) {
     has_pending = true;
 }
 
-void ota_poll() {
+void ota_poll(uint32_t now_ms) {
+    if (on_probation) {
+        switch (gl::ota_probation(true, net_online(), now_ms, PROBATION_MS)) {
+            case gl::OtaCheck::CONFIRM:
+                esp_ota_mark_app_valid_cancel_rollback();
+                on_probation = false;
+                Serial.printf("OTA: %s confirmed\n", FW_VERSION);
+                break;
+            case gl::OtaCheck::ROLLBACK:
+                Serial.println("OTA: broker not reached, rolling back to the previous firmware");
+                local_ui_show("OTA rollback", "restarting");
+                delay(300);
+                esp_ota_mark_app_invalid_rollback_and_reboot();
+                break;
+            case gl::OtaCheck::NONE:
+                break;
+        }
+    }
     if (!has_pending) return;
     has_pending = false;
     if (!net_online()) return;  // the gateway sends the order again when Node A is back

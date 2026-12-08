@@ -183,6 +183,7 @@ void setup() {
     sensors_begin();
     local_ui_begin();
     net_begin();
+    ota_begin();
     hub_begin();
     web_begin();
     Serial.println(HELP);
@@ -197,8 +198,10 @@ void loop() {
     if (on != g.a.pump) set_pump(on);
     g.a.pump_ready = pump.ready(now, g.a.tank_pct, nodeb_age_ms(now));
     on_ir_key(local_ui_poll(now));
+#ifndef SIMULATE_BROKEN_RELEASE
     net_poll(now);
-    ota_poll();
+#endif
+    ota_poll(now);
     hub_poll(now);
     web_poll();
     local_fallback(now);

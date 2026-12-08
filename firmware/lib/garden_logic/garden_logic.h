@@ -119,4 +119,11 @@ float air_ratio(uint16_t mv, uint16_t baseline_mv);
 // Buzzer duration actually played: the request capped at max_ms (0 = buzzer muted).
 uint16_t clamp_buzz_ms(int32_t requested_ms, uint16_t max_ms);
 
+// After an OTA restart the new firmware is on probation (ESP-IDF app rollback):
+// it is kept once it reaches the gateway, and rolled back to the previous slot if it
+// has not done so within limit_ms of booting. `pending` = the running image still
+// waits to be confirmed.
+enum class OtaCheck { NONE, CONFIRM, ROLLBACK };
+OtaCheck ota_probation(bool pending, bool online, uint32_t uptime_ms, uint32_t limit_ms);
+
 }  // namespace gl

@@ -209,6 +209,18 @@ void test_air_ratio() {
     TEST_ASSERT_FLOAT_WITHIN(0.001, 0.0, gl::air_ratio(100, 0));  // no baseline yet
 }
 
+void test_ota_probation() {
+    using gl::OtaCheck;
+    const uint32_t limit = 120000;
+    TEST_ASSERT_TRUE(OtaCheck::NONE == gl::ota_probation(false, false, 500000, limit));  // not after an OTA
+    TEST_ASSERT_TRUE(OtaCheck::NONE == gl::ota_probation(false, true, 1000, limit));
+    TEST_ASSERT_TRUE(OtaCheck::NONE == gl::ota_probation(true, false, 1000, limit));     // still connecting
+    TEST_ASSERT_TRUE(OtaCheck::CONFIRM == gl::ota_probation(true, true, 9000, limit));   // reached the gateway
+    TEST_ASSERT_TRUE(OtaCheck::NONE == gl::ota_probation(true, false, limit - 1, limit));
+    TEST_ASSERT_TRUE(OtaCheck::ROLLBACK == gl::ota_probation(true, false, limit, limit));
+    TEST_ASSERT_TRUE(OtaCheck::CONFIRM == gl::ota_probation(true, true, limit + 5, limit));  // online wins
+}
+
 void test_buzz_duration_capped() {
     TEST_ASSERT_EQUAL(0, gl::clamp_buzz_ms(0, 200));
     TEST_ASSERT_EQUAL(0, gl::clamp_buzz_ms(-5, 200));
@@ -239,5 +251,6 @@ int main() {
     RUN_TEST(test_air_baseline_learns_then_tracks_down);
     RUN_TEST(test_air_ratio);
     RUN_TEST(test_buzz_duration_capped);
+    RUN_TEST(test_ota_probation);
     return UNITY_END();
 }
