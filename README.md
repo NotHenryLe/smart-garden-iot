@@ -10,6 +10,9 @@ to **CoreIOT** through the ThingsBoard Gateway API and relays dashboard and rule
 commands back to the devices. The same configuration also runs on a self-hosted
 ThingsBoard CE.
 
+**Demo video:** [Google Drive folder](https://drive.google.com/drive/folders/1flvC-S2XX6UaJ1lQZ1e9OOdDZiWF1NEJ)
+(sign in with an HCMUT account to view).
+
 | Code | Technology element | Where |
 |---|---|---|
 | T06 | ESP-NOW between Node B and Node A | `firmware/lib/garden_proto`, `firmware/src/node_a/espnow_hub.cpp`, `firmware/src/node_b/espnow_link.cpp` |
